@@ -975,7 +975,8 @@ export default function App() {
       return;
     }
 
-    if (isPlaying) {
+    const actuallyPlaying = !engine.element.paused;
+    if (actuallyPlaying) {
       engine.pause();
       setIsPlaying(false);
     } else {
@@ -992,7 +993,7 @@ export default function App() {
         }
       }
     }
-  }, [currentTrack, tracks, isPlaying, engine, settings.eq, playQueueAtIndex]);
+  }, [currentTrack, tracks, engine, settings.eq, playQueueAtIndex]);
 
   // Audio Element Event Binding (uses engine listener registry so listeners survive hardware DSP offload)
   useEffect(() => {
@@ -1018,6 +1019,7 @@ export default function App() {
       syncMediaPosition(audio.currentTime || 0, undefined, true);
     };
     const onPause = () => {
+      if (engine.switchingTrack) return;
       const audio = engine.element;
       setIsPlaying(false);
       syncMediaPosition(audio.currentTime || 0, undefined, false);
@@ -1110,7 +1112,7 @@ export default function App() {
     syncMediaPosition();
   }, [settings.playbackRate, settings.backgroundPlaybackWakeLock, syncMediaPosition]);
 
-  // Listen for native Android LockscreenMediaPlugin button actions
+  // Listen for native Android LockscreenMediaPlugin button actions (bound once via ref so listener never drops mid-update)
   useEffect(() => {
     const onNativeMediaAction = (event: Event) => {
       type MediaActionPayload = { action?: string; positionMs?: number };
@@ -1118,28 +1120,28 @@ export default function App() {
       const detail = raw.detail && typeof raw.detail === 'object' ? raw.detail : raw;
       if (!detail?.action) return;
       if (detail.action === 'play') {
-        if (!isPlaying) void handleTogglePlay();
+        if (engine.element.paused) void mediaHandlersRef.current.handleTogglePlay();
       } else if (detail.action === 'pause') {
-        if (isPlaying) {
+        if (!engine.element.paused) {
           engine.pause();
           setIsPlaying(false);
         }
       } else if (detail.action === 'toggle') {
-        void handleTogglePlay();
+        void mediaHandlersRef.current.handleTogglePlay();
       } else if (detail.action === 'next') {
-        handleNext();
+        mediaHandlersRef.current.handleNext();
       } else if (detail.action === 'prev') {
-        handlePrev();
+        mediaHandlersRef.current.handlePrev();
       } else if (detail.action === 'seek' && typeof detail.positionMs === 'number') {
         const sec = Math.max(0, detail.positionMs / 1000);
         engine.seek(sec);
-        syncMediaPosition(sec);
+        mediaHandlersRef.current.syncMediaPosition(sec);
       }
     };
 
     window.addEventListener('grooverMediaAction', onNativeMediaAction);
     return () => window.removeEventListener('grooverMediaAction', onNativeMediaAction);
-  }, [engine, isPlaying, handleTogglePlay, handleNext, handlePrev, syncMediaPosition]);
+  }, [engine]);
 
   // Sleep Timer Countdown
   useEffect(() => {

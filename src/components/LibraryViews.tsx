@@ -3590,7 +3590,7 @@ onFetchMetadata={() => onFetchTrackMetadata(trk)}
                     Paused Lockscreen Standby
                   </p>
                   <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 leading-relaxed">
-                    Automatically clears the lockscreen player after music stays paused for this long so your phone can fully sleep. <strong className="font-semibold text-zinc-700 dark:text-zinc-200">Headphone tip:</strong> once cleared, pressing your headphone Play button won&apos;t resume until you reopen GrooveR—pick 15 or 30 min (or Off) if you often take longer breaks on headphones.
+                    <strong className="font-semibold text-zinc-700 dark:text-zinc-200">Off (Default):</strong> keeps lockscreen and headphone buttons permanently ready even during long pauses while letting your phone&apos;s CPU sleep. Pick 5, 15, or 30 min only if you want the lockscreen card hidden after a break (once hidden, headphone Play won&apos;t resume until you reopen GrooveR).
                   </p>
                 </div>
               </div>

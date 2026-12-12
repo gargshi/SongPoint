@@ -821,7 +821,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   Paused Lockscreen Standby
                 </p>
                 <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5 leading-relaxed">
-                  Clears the lockscreen card after staying paused to save standby battery. Once cleared, headphone Play won&apos;t resume until you reopen GrooveR—use 15m/30m or Off for longer breaks.
+                  Off (Default) keeps lockscreen &amp; headphone buttons always ready while letting the CPU sleep on pause. Pick 5m/15m/30m only if you want the lockscreen card hidden after a break.
                 </p>
               </div>
             </div>

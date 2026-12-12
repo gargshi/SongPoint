@@ -146,6 +146,7 @@ export interface PersistedSettings {
   preloadNextTrack: boolean;
   eq: EqSettings;
   lastTrackId?: string;
+  settingsVersion?: number;
 }
 
 export interface StorageEstimateInfo {

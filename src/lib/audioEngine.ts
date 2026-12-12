@@ -25,6 +25,7 @@ export class GrooveAudioEngine {
   private hardwareAudioBypass = true;
   private keepPlaybackWakeLock = true;
   private isDetachingGraph = false;
+  private isSwitchingTrack = false;
   private suspendTimer: number | null = null;
   private binScratch: number[] = [];
   private preloadedNext: { trackId: string; url: string } | null = null;
@@ -51,7 +52,7 @@ export class GrooveAudioEngine {
   };
 
   private readonly handleInternalPause = (): void => {
-    if (this.audio.paused) {
+    if (!this.isSwitchingTrack && this.audio.paused) {
       this.scheduleSuspend();
     }
   };
@@ -76,6 +77,10 @@ export class GrooveAudioEngine {
 
   get element(): HTMLAudioElement {
     return this.audio;
+  }
+
+  get switchingTrack(): boolean {
+    return this.isSwitchingTrack;
   }
 
   addAudioListener(type: string, listener: EventListener): void {
@@ -389,31 +394,44 @@ export class GrooveAudioEngine {
     const nextUrl = this.preloadedNext.url;
     this.preloadedNext = null;
 
-    if (this.currentUrl && this.currentUrl !== nextUrl) {
-      URL.revokeObjectURL(this.currentUrl);
-    }
-    this.currentUrl = nextUrl;
-    this.audio.src = nextUrl;
-    this.audio.load();
-    this.setPlaybackRate(this.playbackRate);
+    this.isSwitchingTrack = autoPlay;
+    try {
+      if (this.currentUrl && this.currentUrl !== nextUrl) {
+        URL.revokeObjectURL(this.currentUrl);
+      }
+      this.currentUrl = nextUrl;
+      this.audio.src = nextUrl;
+      this.audio.load();
+      this.setPlaybackRate(this.playbackRate);
 
-    if (autoPlay) {
-      return this.play();
+      if (autoPlay) {
+        return this.play().finally(() => {
+          this.isSwitchingTrack = false;
+        });
+      }
+      return Promise.resolve();
+    } catch (err) {
+      this.isSwitchingTrack = false;
+      throw err;
     }
-    return Promise.resolve();
   }
 
   async loadBlob(blob: Blob, autoPlay: boolean): Promise<void> {
-    if (this.currentUrl) {
-      URL.revokeObjectURL(this.currentUrl);
-    }
-    this.currentUrl = URL.createObjectURL(blob);
-    this.audio.src = this.currentUrl;
-    this.audio.load();
-    this.setPlaybackRate(this.playbackRate);
+    this.isSwitchingTrack = autoPlay;
+    try {
+      if (this.currentUrl) {
+        URL.revokeObjectURL(this.currentUrl);
+      }
+      this.currentUrl = URL.createObjectURL(blob);
+      this.audio.src = this.currentUrl;
+      this.audio.load();
+      this.setPlaybackRate(this.playbackRate);
 
-    if (autoPlay) {
-      await this.play();
+      if (autoPlay) {
+        await this.play();
+      }
+    } finally {
+      this.isSwitchingTrack = false;
     }
   }
 
@@ -599,13 +617,15 @@ export class GrooveAudioEngine {
     this.mediaHandlers = handlers;
     const nativePlugin = this.getNativeMediaPlugin();
 
+    const useWebMediaSession = !nativePlugin && 'mediaSession' in navigator;
+
     if (!enabled || !track) {
       const wasActive = this.lastMediaEnabled && this.lastSyncedTrack !== null;
       this.lastSyncedTrack = null;
       this.lastMediaEnabled = enabled;
       this.lastSessionKey = '';
 
-      if ('mediaSession' in navigator && this.lastPlaybackState !== 'none') {
+      if (useWebMediaSession && this.lastPlaybackState !== 'none') {
         navigator.mediaSession.metadata = null;
         navigator.mediaSession.playbackState = 'none';
         this.lastPlaybackState = 'none';
@@ -632,7 +652,7 @@ export class GrooveAudioEngine {
       safeDuration > 0 ? Math.max(0, Math.min(rawPos, safeDuration)) : Math.max(0, rawPos);
     const nextState: 'playing' | 'paused' = isPlaying ? 'playing' : 'paused';
 
-    if ('mediaSession' in navigator) {
+    if (useWebMediaSession) {
       this.bindMediaActionHandlersOnce();
 
       if (metadataChanged) {
@@ -713,8 +733,9 @@ export class GrooveAudioEngine {
         : Math.max(0, Number.isFinite(positionSec) ? positionSec : 0);
 
     const nextState: 'playing' | 'paused' = isPlaying ? 'playing' : 'paused';
+    const nativePlugin = this.getNativeMediaPlugin();
 
-    if ('mediaSession' in navigator) {
+    if (!nativePlugin && 'mediaSession' in navigator) {
       if (this.lastPlaybackState !== nextState) {
         navigator.mediaSession.playbackState = nextState;
         this.lastPlaybackState = nextState;
@@ -733,7 +754,6 @@ export class GrooveAudioEngine {
     }
 
     if (!this.lastMediaEnabled || !this.lastSyncedTrack) return;
-    const nativePlugin = this.getNativeMediaPlugin();
     if (nativePlugin?.updatePosition) {
       void nativePlugin
         .updatePosition({
@@ -764,11 +784,11 @@ export class GrooveAudioEngine {
   releasePausedSession(): void {
     if (!this.audio.paused) return;
     this.lastSessionKey = '';
-    if ('mediaSession' in navigator && this.lastPlaybackState !== 'none') {
+    const nativePlugin = this.getNativeMediaPlugin();
+    if (!nativePlugin && 'mediaSession' in navigator && this.lastPlaybackState !== 'none') {
       navigator.mediaSession.playbackState = 'none';
       this.lastPlaybackState = 'none';
     }
-    const nativePlugin = this.getNativeMediaPlugin();
     if (nativePlugin?.clearSession) {
       void nativePlugin.clearSession().catch(() => {});
     }

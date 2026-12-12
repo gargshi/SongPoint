@@ -46,10 +46,11 @@ export const DEFAULT_SETTINGS: PersistedSettings = {
   lastScanAt: null,
   reduceVisualEffects: true,
   hardwareAudioBypass: true,
-  pauseStandbyTimeoutMinutes: 5,
+  pauseStandbyTimeoutMinutes: 0,
   backgroundPlaybackWakeLock: true,
   preloadNextTrack: true,
   eq: DEFAULT_EQ,
+  settingsVersion: 2,
 };
 
 function openDatabase(): Promise<IDBDatabase> {
@@ -302,11 +303,12 @@ export async function loadSettings(): Promise<PersistedSettings> {
       ? stored.hardwareAudioBypass
       : DEFAULT_SETTINGS.hardwareAudioBypass;
   const validStandbyTimeouts: PauseStandbyTimeoutMinutes[] = [0, 5, 15, 30];
-  const pauseStandbyTimeoutMinutes = validStandbyTimeouts.includes(
-    stored.pauseStandbyTimeoutMinutes
-  )
+  const needsV2Migration = !stored.settingsVersion;
+  const rawStandbyTimeout = validStandbyTimeouts.includes(stored.pauseStandbyTimeoutMinutes)
     ? stored.pauseStandbyTimeoutMinutes
     : DEFAULT_SETTINGS.pauseStandbyTimeoutMinutes;
+  const pauseStandbyTimeoutMinutes: PauseStandbyTimeoutMinutes =
+    needsV2Migration && rawStandbyTimeout === 5 ? 0 : rawStandbyTimeout;
   const backgroundPlaybackWakeLock =
     typeof stored.backgroundPlaybackWakeLock === 'boolean'
       ? stored.backgroundPlaybackWakeLock
@@ -315,7 +317,7 @@ export async function loadSettings(): Promise<PersistedSettings> {
     typeof stored.preloadNextTrack === 'boolean'
       ? stored.preloadNextTrack
       : DEFAULT_SETTINGS.preloadNextTrack;
-  return {
+  const resolvedSettings: PersistedSettings = {
     ...DEFAULT_SETTINGS,
     ...stored,
     artistsDisplayMode,
@@ -332,6 +334,7 @@ export async function loadSettings(): Promise<PersistedSettings> {
     pauseStandbyTimeoutMinutes,
     backgroundPlaybackWakeLock,
     preloadNextTrack,
+    settingsVersion: 2,
     playbackRate:
       typeof stored.playbackRate === 'number' && Number.isFinite(stored.playbackRate)
         ? Math.min(2, Math.max(0.5, stored.playbackRate))
@@ -345,6 +348,10 @@ export async function loadSettings(): Promise<PersistedSettings> {
       },
     },
   };
+  if (needsV2Migration) {
+    void saveSettings(resolvedSettings).catch(() => {});
+  }
+  return resolvedSettings;
 }
 
 export async function saveSettings(settings: PersistedSettings): Promise<void> {
