@@ -1,7 +1,7 @@
 import { EqSettings, Track } from '../types/music';
 
 export const EQ_PRESETS: Record<string, EqSettings['bands']> = {
-  'OnePlus Bass': { hz60: 3.5, hz230: 1.5, hz910: 0, khz3_6: 1.5, khz14: 2.5 },
+  'Signature Bass': { hz60: 3.5, hz230: 1.5, hz910: 0, khz3_6: 1.5, khz14: 2.5 },
   Flat: { hz60: 0, hz230: 0, hz910: 0, khz3_6: 0, khz14: 0 },
   'Vocal Clarity': { hz60: -2, hz230: 0, hz910: 3.5, khz3_6: 4, khz14: 1.5 },
   Acoustic: { hz60: 2, hz230: 1, hz910: 1.5, khz3_6: 2.5, khz14: 2 },

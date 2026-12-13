@@ -12,7 +12,7 @@ export const FONT_PRESETS: FontPreset[] = [
   {
     id: 'system',
     label: 'System Default',
-    description: 'Native OnePlus OxygenOS / Android device font',
+    description: 'Native Android / system device font',
     cssStack: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
   },
   {

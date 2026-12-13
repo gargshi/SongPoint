@@ -14,6 +14,21 @@ export interface ReleaseHighlightEntry {
  */
 export const RELEASE_HIGHLIGHTS: ReleaseHighlightEntry[] = [
   {
+    version: '1.2.3',
+    date: '2026-12-13',
+    title: 'Lighter Bundle Size & Universal Device Copy',
+    summary:
+      'Removed 4.9 MB of unused assets from the app bundle and generalized device-specific text across the welcome banner, Equalizer presets, and metadata.',
+    userHighlights: [
+      'Trimmed ~4.9 MB of unused files from the web app and Android APK builds for faster downloads.',
+      'Updated welcome messaging, font labels, and default Signature Bass EQ naming for all Android and desktop devices.',
+    ],
+    techHighlights: [
+      'Removed unused chat upload directory public/assets/aistudio/ and ignored it in .gitignore.',
+      'Migrated persisted EQ presetName ("OnePlus Bass" → "Signature Bass") transparently inside IndexedDB settings loader.',
+    ],
+  },
+  {
     version: '1.2.2',
     date: '2026-12-13',
     title: 'Project Documentation & Smart CI Build Filtering',

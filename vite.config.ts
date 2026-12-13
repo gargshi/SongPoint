@@ -17,7 +17,7 @@ export default defineConfig(() => {
           id: '/',
           name: 'SongPoint — Offline Music Player',
           short_name: 'SongPoint',
-          description: 'Dark-mode offline music player and local audio library manager crafted for OnePlus 15R and desktop.',
+          description: 'Dark-mode offline music player and local audio library manager crafted for Android and desktop.',
           theme_color: '#090A0D',
           background_color: '#090A0D',
           display: 'standalone',

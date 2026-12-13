@@ -12,7 +12,7 @@ const STORE_ARTIST_PHOTOS = 'artistPhotos';
 
 export const DEFAULT_EQ: EqSettings = {
   enabled: true,
-  presetName: 'OnePlus Bass',
+  presetName: 'Signature Bass',
   preamp: 0,
   bands: {
     hz60: 3.5,
@@ -342,6 +342,10 @@ export async function loadSettings(): Promise<PersistedSettings> {
     eq: {
       ...DEFAULT_EQ,
       ...(stored.eq ?? {}),
+      presetName:
+        stored.eq?.presetName === 'OnePlus Bass'
+          ? 'Signature Bass'
+          : (stored.eq?.presetName ?? DEFAULT_EQ.presetName),
       bands: {
         ...DEFAULT_EQ.bands,
         ...(stored.eq?.bands ?? {}),

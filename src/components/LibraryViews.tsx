@@ -1131,7 +1131,7 @@ export const LibraryViews: React.FC<LibraryViewsProps> = ({
           <div className="px-6 sm:px-10 pb-8 -mt-12 relative z-10 space-y-5">
             <div className="space-y-2 max-w-2xl">
               <h1 className="font-display text-2xl sm:text-4xl font-bold text-zinc-900 dark:text-white tracking-tight text-balance">
-                Your offline OnePlus 15R music vault
+                Your offline hi-fi music vault
               </h1>
               <p className="text-sm sm:text-base text-zinc-600 dark:text-zinc-300 leading-relaxed">
                 Import local MP3, FLAC, M4A, WAV, or OGG tracks directly onto your device. Artwork, ID3 tags, 5-band EQ, and playlists work 100% offline.
