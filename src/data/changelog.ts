@@ -1,0 +1,68 @@
+export interface ReleaseHighlightEntry {
+  version: string;
+  date: string;
+  title: string;
+  summary: string;
+  userHighlights: string[];
+  techHighlights: string[];
+}
+
+/**
+ * Release changelog rendered inside Info -> What's New & Recent Development Highlights.
+ * Prepend a new entry at the top whenever an app update is released so users and developers
+ * can track both user-facing improvements and under-the-hood technical changes.
+ */
+export const RELEASE_HIGHLIGHTS: ReleaseHighlightEntry[] = [
+  {
+    version: '1.2.0',
+    date: '2026-12-12',
+    title: 'SongPoint Identity, Compact Songs Bar & Categorized Settings',
+    summary:
+      'Rebranded the player to SongPoint, reclaimed vertical space on the Songs screen, organized Settings into clear categories, and added live technical release tracking in Info.',
+    userHighlights: [
+      'Rebranded the app interface, web manifest, share sheet, and Android launcher name to SongPoint while keeping existing offline tracks and playlists intact.',
+      'Compacted the Songs header into a 2-row toolbar with a toggleable Search button and single-row Filter, View, and Sort controls so more music appears above the fold.',
+      'Reorganized Settings and the Quick Settings sheet into four clear sections: Appearance, UI & Library Layout, Audio & Playback, and Battery & Lockscreen.',
+    ],
+    techHighlights: [
+      'Preserved IndexedDB store name (groover_offline_db) and Android applicationId (com.groover.music) during rebrand for seamless in-place APK and storage upgrades.',
+      'Centralized release notes in src/data/changelog.ts with expandable developer notes inside the Info panel.',
+      'Synchronized grouped Settings taxonomy across LibraryViews and SettingsModal with zero layout reflow overhead.',
+    ],
+  },
+  {
+    version: '1.1.0',
+    date: '2026-12-12',
+    title: 'Continuous Lockscreen & Headphone Controls + Battery Optimization',
+    summary:
+      'Eliminated the 5-minute lockscreen/headphone control drop while keeping standby battery usage minimal and optimizing active playback efficiency.',
+    userHighlights: [
+      'Lockscreen widget and wired/Bluetooth headphone buttons stay responsive across pauses and locked-screen song changes.',
+      'Added layman-friendly battery & playback controls: Keep Playback Awake While Locked, Seamless Next-Song Preload, Paused Lockscreen Standby (default Off), Hardware Audio Offload, and Reduce Glass Blur.',
+      'Hardware DSP bypass automatically lowers active playback CPU draw whenever the Equalizer is Flat and Visualizer is closed.',
+    ],
+    techHighlights: [
+      'Kept MediaPlaybackService continuously attached via startForeground(FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK) instead of STOP_FOREGROUND_DETACH, preventing Android 12+ ForegroundServiceStartNotAllowedException.',
+      'Added direct volatile activeInstance binder dispatch and a 5-second PARTIAL_WAKE_LOCK burst on dispatchAction() so WebView JS wakes cleanly for button presses during Doze.',
+      'Suppressed duplicate Chromium navigator.mediaSession updates when native Capacitor LockscreenMedia is active and guarded transient HTMLAudioElement pause events during track handoff (isSwitchingTrack).',
+      'Migrated seekbars to GPU scaleX transforms, gated timeupdate listeners, cached blur toggles via html.reduce-blur, and preloaded next-track Object URLs synchronously.',
+    ],
+  },
+  {
+    version: '1.0.0',
+    date: '2026-12-01',
+    title: 'Offline Hi-Fi Vault & Dual UI Architecture',
+    summary:
+      'Initial release featuring a 100% local IndexedDB audio library, 5-band parametric WebAudio equalizer, folder auto-scanning, and Modern / Metro Pivot interfaces.',
+    userHighlights: [
+      'Import local FLAC, WAV, MP3, M4A, AAC, and OGG files or link a device music folder for incremental scheduled scans.',
+      'Switch between SongPoint Modern rounded cards and Metro Pivot panoramic swipe headers with A–Z quick jump tiles.',
+      'Smart Playlists, custom tag & cover artwork editor, artist portrait caching, sleep timer, and offline JSON manifest export.',
+    ],
+    techHighlights: [
+      'Client-side ID3/FLAC/MP4 metadata parser with CoverArt blob caching and IndexedDB v3 persistence.',
+      'WebAudio MediaElementAudioSourceNode chain with preamp gain, 5-band BiquadFilterNode EQ, and 64-bin AnalyserNode visualizer.',
+      'Capacitor 7 Android shell with FolderScannerPlugin (SAF persistent tree URI) and custom LockscreenMediaPlugin.',
+    ],
+  },
+];

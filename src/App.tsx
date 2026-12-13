@@ -2249,7 +2249,7 @@ export default function App() {
   const handleExportManifest = useCallback(() => {
     const payload = {
       exportedAt: new Date().toISOString(),
-      app: 'GrooveR',
+      app: 'SongPoint',
       tracks: tracks.map(({ coverArt: _omit, ...rest }) => rest),
       playlists,
     };
@@ -2257,7 +2257,7 @@ export default function App() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `groover-library-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `songpoint-library-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
     showToast('Exported library manifest JSON');

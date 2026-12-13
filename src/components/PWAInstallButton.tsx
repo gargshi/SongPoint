@@ -47,7 +47,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ compact = fa
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 dark:bg-black/75 backdrop-blur-sm p-4">
             <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-[#14171F] border border-zinc-200 dark:border-white/10 p-6 shadow-2xl">
               <div className="flex items-center justify-between">
-                <h3 className="text-base font-semibold text-zinc-900 dark:text-white">Install GrooveR</h3>
+                <h3 className="text-base font-semibold text-zinc-900 dark:text-white">Install SongPoint</h3>
                 <button
                   type="button"
                   onClick={() => setShowIOSGuide(false)}

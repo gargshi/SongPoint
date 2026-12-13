@@ -48,6 +48,7 @@ import {
   X,
   Zap,
 } from 'lucide-react';
+import { RELEASE_HIGHLIGHTS } from '../data/changelog';
 import { isLookupEligibleArtist, normalizeArtistKey } from '../lib/artistPhotoLookup';
 import {
   BUTTON_COLOR_PRESETS,
@@ -303,8 +304,19 @@ export const LibraryViews: React.FC<LibraryViewsProps> = ({
   const [selectedSmartMix, setSelectedSmartMix] = useState<'recent' | 'most-played' | 'favorites' | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
   const [infoStatusMsg, setInfoStatusMsg] = useState<string | null>(null);
+  const [showSongsSearch, setShowSongsSearch] = useState(false);
+  const songsSearchInputRef = useRef<HTMLInputElement | null>(null);
+  const [expandedTechReleases, setExpandedTechReleases] = useState<Record<string, boolean>>(() => ({
+    [RELEASE_HIGHLIGHTS[0]?.version ?? '1.2.0']: true,
+  }));
   const [artistPhotoMenuOpen, setArtistPhotoMenuOpen] = useState(false);
   const artistPhotoMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (showSongsSearch) {
+      window.requestAnimationFrame(() => songsSearchInputRef.current?.focus());
+    }
+  }, [showSongsSearch]);
 
   useEffect(() => {
     if (activeView !== 'artists' || isFetchingArtistPhotos || selectedArtistName !== null) {
@@ -1069,7 +1081,7 @@ export const LibraryViews: React.FC<LibraryViewsProps> = ({
           />
         ) : (
           <div className="flex items-center justify-between gap-4 lg:hidden">
-            <span className="font-display text-xl font-bold text-zinc-900 dark:text-white">GrooveR</span>
+            <span className="font-display text-xl font-bold text-zinc-900 dark:text-white">SongPoint</span>
             <div className="flex items-center gap-1.5">
               <OfflineIndicator />
               <PWAInstallButton compact />
@@ -1219,35 +1231,49 @@ export const LibraryViews: React.FC<LibraryViewsProps> = ({
     <>
       {/* SONGS VIEW */}
       {view === 'songs' && (
-        <section className="space-y-3">
-          {isPivot &&
-            renderPivotSectionSearch(
-              pivotSongsSearch,
-              setPivotSongsSearch,
-              'Search songs, artists, albums, or genres...',
-              'Search songs'
-            )}
-
-          {/* Summary & Primary Playback Actions */}
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <section className="space-y-2">
+          {/* Compact Row 1: Summary + Search Toggle + Play All + Shuffle */}
+          <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
               {!isPivot && (
-                <h1 className="font-display text-2xl sm:text-3xl font-bold text-zinc-900 dark:text-white tracking-tight">
+                <h1 className="font-display text-xl sm:text-2xl font-bold text-zinc-900 dark:text-white tracking-tight leading-tight">
                   My Music
                 </h1>
               )}
-              <p className={`text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 font-mono-nums truncate ${isPivot ? '' : 'mt-0.5'}`}>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 font-mono-nums truncate">
                 {filteredSongs.length} {filteredSongs.length === 1 ? 'song' : 'songs'} ·{' '}
                 {formatDuration(filteredSongs.reduce((s, t) => s + t.duration, 0))}
               </p>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  const hasQuery = activeSongsQuery.length > 0;
+                  if (showSongsSearch && !hasQuery) {
+                    setShowSongsSearch(false);
+                  } else {
+                    setShowSongsSearch(true);
+                  }
+                }}
+                aria-expanded={showSongsSearch || activeSongsQuery.length > 0}
+                aria-label="Toggle song search"
+                className={`${isPivot ? 'inline-flex' : 'inline-flex lg:hidden'} min-h-[36px] min-w-[36px] px-2.5 items-center justify-center border transition-colors ${
+                  isPivot ? 'rounded-none' : 'rounded-xl'
+                } ${
+                  showSongsSearch || activeSongsQuery.length > 0
+                    ? 'bg-[var(--accent-tint)] border-[var(--accent-border)] text-[var(--accent-primary)]'
+                    : 'bg-zinc-100 dark:bg-white/[0.06] border-zinc-200 dark:border-white/15 text-zinc-700 dark:text-zinc-200 hover:text-zinc-900 dark:hover:text-white'
+                }`}
+              >
+                <Search className="w-3.5 h-3.5" />
+              </button>
               <button
                 type="button"
                 disabled={filteredSongs.length === 0}
                 onClick={() => onPlayTrackList(filteredSongs, 0)}
-                className={`min-h-[44px] px-3.5 disabled:opacity-40 bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-[var(--accent-contrast)] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
+                className={`min-h-[36px] px-3 disabled:opacity-40 bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-[var(--accent-contrast)] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
                   isPivot ? 'rounded-none' : 'rounded-xl'
                 }`}
               >
@@ -1258,7 +1284,7 @@ export const LibraryViews: React.FC<LibraryViewsProps> = ({
                 type="button"
                 disabled={filteredSongs.length === 0}
                 onClick={() => onShuffleTrackList(filteredSongs)}
-                className={`min-h-[44px] px-3.5 bg-zinc-200/80 dark:bg-white/[0.06] hover:bg-zinc-300/80 dark:hover:bg-white/[0.1] disabled:opacity-40 text-zinc-800 dark:text-zinc-100 text-xs font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
+                className={`min-h-[36px] px-2.5 sm:px-3 bg-zinc-200/80 dark:bg-white/[0.06] hover:bg-zinc-300/80 dark:hover:bg-white/[0.1] disabled:opacity-40 text-zinc-800 dark:text-zinc-100 text-xs font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
                   isPivot ? 'rounded-none border border-zinc-300 dark:border-white/20' : 'rounded-xl'
                 }`}
               >
@@ -1268,114 +1294,133 @@ export const LibraryViews: React.FC<LibraryViewsProps> = ({
             </div>
           </div>
 
-          {/* Unified Filter, Display Mode & Sort Toolbar */}
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2">
-            {/* Filter Tabs */}
+          {/* Expandable Compact Search Input */}
+          {(showSongsSearch || activeSongsQuery.length > 0) && (
             <div
-              className={`grid grid-cols-3 md:inline-flex items-center gap-1 p-1 border ${
+              className={`relative ${isPivot ? '' : 'lg:hidden'}`}
+              data-no-pivot-swipe="true"
+            >
+              <Search className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                ref={songsSearchInputRef}
+                type="text"
+                value={activeSongsQuery}
+                onChange={(e) =>
+                  isPivot ? setPivotSongsSearch(e.target.value) : setSearchQuery(e.target.value)
+                }
+                placeholder="Search songs, artists, albums, or genres..."
+                aria-label="Search songs"
+                className={`w-full min-h-[38px] pl-9 pr-9 border text-xs sm:text-sm text-zinc-900 dark:text-white placeholder:text-zinc-500 focus:outline-none focus:border-[var(--accent-primary)] ${
+                  isPivot
+                    ? 'rounded-none bg-white dark:bg-black border-zinc-300 dark:border-white/25'
+                    : 'rounded-xl bg-white dark:bg-[#111318] border-zinc-200 dark:border-white/[0.08]'
+                }`}
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  if (isPivot) {
+                    setPivotSongsSearch('');
+                  } else {
+                    setSearchQuery('');
+                  }
+                  setShowSongsSearch(false);
+                }}
+                aria-label="Close song search"
+                className="min-h-[34px] min-w-[34px] flex items-center justify-center absolute right-1 top-1/2 -translate-y-1/2 text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+
+          {/* Compact Row 2: Filter + 1-Tap View Toggle + Sort on a Single Line */}
+          <div className="flex items-center gap-1.5 min-w-0">
+            {!isPivot && (
+              <button
+                type="button"
+                onClick={() => onSelectView('artists')}
+                className="lg:hidden min-h-[36px] px-2.5 rounded-xl bg-white dark:bg-[#111318] border border-zinc-200 dark:border-white/[0.07] text-xs font-medium text-zinc-700 dark:text-zinc-300 inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+                aria-label="View artists"
+              >
+                <Mic2 className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+                <span className="hidden min-[380px]:inline">Artists</span>
+              </button>
+            )}
+
+            {/* Filter Select */}
+            <div
+              className={`relative inline-flex items-center border shrink-0 ${
                 isPivot
                   ? 'rounded-none bg-zinc-50 dark:bg-[#0D0F14] border-zinc-200 dark:border-white/15'
                   : 'rounded-xl bg-white dark:bg-[#111318] border-zinc-200 dark:border-white/[0.07]'
               }`}
             >
-              {(
-                [
-                  { id: 'all', label: 'All Songs' },
-                  { id: 'favorites', label: 'Favorites' },
-                  { id: 'lossless', label: 'Lossless' },
-                ] as const
-              ).map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setSongFilter(tab.id)}
-                  className={`min-h-[38px] px-3 text-xs font-medium text-center transition-colors whitespace-nowrap ${
-                    isPivot ? 'rounded-none' : 'rounded-lg'
-                  } ${
-                    songFilter === tab.id
-                      ? 'bg-[var(--accent-primary)] text-[var(--accent-contrast)]'
-                      : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
+              <select
+                aria-label="Filter songs"
+                value={songFilter}
+                onChange={(e) => setSongFilter(e.target.value as SongFilter)}
+                className="min-h-[36px] appearance-none pl-2.5 pr-6 bg-transparent text-xs font-semibold text-zinc-800 dark:text-zinc-100 focus:outline-none cursor-pointer"
+              >
+                <option value="all" className="bg-white dark:bg-[#111318]">All Songs</option>
+                <option value="favorites" className="bg-white dark:bg-[#111318]">Favorites</option>
+                <option value="lossless" className="bg-white dark:bg-[#111318]">Lossless</option>
+              </select>
+              <ChevronDown className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400 absolute right-1.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             </div>
 
-            {/* View & Sort Dropdowns */}
-            <div className="flex flex-wrap items-center justify-between md:justify-end gap-2">
-              {!isPivot && (
-                <button
-                  type="button"
-                  onClick={() => onSelectView('artists')}
-                  className="lg:hidden min-h-[44px] px-3 rounded-xl bg-white dark:bg-[#111318] border border-zinc-200 dark:border-white/[0.07] text-xs font-medium text-zinc-700 dark:text-zinc-300 inline-flex items-center gap-1.5 whitespace-nowrap"
-                >
-                  <Mic2 className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
-                  <span>Artists</span>
-                </button>
+            {/* 1-Tap List / Deck Toggle */}
+            <button
+              type="button"
+              onClick={() =>
+                onSelectSongsDisplayMode(songsDisplayMode === 'deck' ? 'list' : 'deck')
+              }
+              aria-label={`Switch songs view (currently ${songsDisplayMode === 'deck' ? 'Deck' : 'List'})`}
+              className={`min-h-[36px] px-2.5 border text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
+                isPivot
+                  ? 'rounded-none bg-zinc-50 dark:bg-[#0D0F14] border-zinc-200 dark:border-white/15 text-zinc-800 dark:text-zinc-100 hover:border-zinc-300 dark:hover:border-white/30'
+                  : 'rounded-xl bg-white dark:bg-[#111318] border-zinc-200 dark:border-white/[0.07] text-zinc-800 dark:text-zinc-100 hover:border-zinc-300 dark:hover:border-white/20'
+              }`}
+            >
+              {songsDisplayMode === 'deck' ? (
+                <Layers className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+              ) : (
+                <List className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
               )}
+              <span>{songsDisplayMode === 'deck' ? 'Deck' : 'List'}</span>
+            </button>
 
-              {/* View Dropdown (List / Deck) */}
-              <div
-                className={`inline-flex items-center border overflow-hidden ${
-                  isPivot
-                    ? 'rounded-none bg-zinc-50 dark:bg-[#0D0F14] border-zinc-200 dark:border-white/15'
-                    : 'rounded-xl bg-white dark:bg-[#111318] border-zinc-200 dark:border-white/[0.07]'
-                }`}
+            {/* Unified Sort Dropdown */}
+            <div
+              className={`relative flex-1 min-w-0 inline-flex items-center border overflow-hidden ${
+                isPivot
+                  ? 'rounded-none bg-zinc-50 dark:bg-[#0D0F14] border-zinc-200 dark:border-white/15'
+                  : 'rounded-xl bg-white dark:bg-[#111318] border-zinc-200 dark:border-white/[0.07]'
+              }`}
+            >
+              <ArrowUpDown className="w-3.5 h-3.5 text-[var(--accent-primary)] ml-2.5 shrink-0 pointer-events-none" />
+              <select
+                aria-label="Sort songs"
+                value={`${sortField}:${sortDir}`}
+                onChange={(e) => {
+                  const [field, dir] = e.target.value.split(':') as [SortField, SortDirection];
+                  setSortField(field);
+                  setSortDir(dir);
+                }}
+                className="min-h-[36px] w-full min-w-0 appearance-none pl-1.5 pr-6 bg-transparent text-xs font-medium text-zinc-800 dark:text-zinc-100 truncate focus:outline-none cursor-pointer"
               >
-                <span className="pl-2.5 pr-1 text-[11px] font-medium text-zinc-500 dark:text-zinc-400 inline-flex items-center gap-1 pointer-events-none select-none whitespace-nowrap">
-                  {songsDisplayMode === 'deck' ? (
-                    <Layers className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
-                  ) : (
-                    <List className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
-                  )}
-                  <span>View</span>
-                </span>
-                <select
-                  aria-label="Songs view mode"
-                  value={songsDisplayMode}
-                  onChange={(e) => onSelectSongsDisplayMode(e.target.value as SongsDisplayMode)}
-                  className="min-h-[44px] md:min-h-[40px] pl-1 pr-2.5 bg-transparent text-xs font-medium text-zinc-800 dark:text-zinc-100 focus:outline-none cursor-pointer"
-                >
-                  <option value="list" className="bg-white dark:bg-[#111318]">List</option>
-                  <option value="deck" className="bg-white dark:bg-[#111318]">Deck</option>
-                </select>
-              </div>
-
-              {/* Unified Sort Dropdown (Date, Alphabet, Artist, Album, Duration, Plays) */}
-              <div
-                className={`inline-flex items-center border overflow-hidden min-w-0 ${
-                  isPivot
-                    ? 'rounded-none bg-zinc-50 dark:bg-[#0D0F14] border-zinc-200 dark:border-white/15'
-                    : 'rounded-xl bg-white dark:bg-[#111318] border-zinc-200 dark:border-white/[0.07]'
-                }`}
-              >
-                <span className="pl-2.5 pr-1 text-[11px] font-medium text-zinc-500 dark:text-zinc-400 inline-flex items-center gap-1 pointer-events-none select-none whitespace-nowrap">
-                  <ArrowUpDown className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
-                  <span>Sort</span>
-                </span>
-                <select
-                  aria-label="Sort songs"
-                  value={`${sortField}:${sortDir}`}
-                  onChange={(e) => {
-                    const [field, dir] = e.target.value.split(':') as [SortField, SortDirection];
-                    setSortField(field);
-                    setSortDir(dir);
-                  }}
-                  className="min-h-[44px] md:min-h-[40px] pl-1 pr-2.5 bg-transparent text-xs font-medium text-zinc-800 dark:text-zinc-100 focus:outline-none cursor-pointer"
-                >
-                  <option value="addedAt:desc" className="bg-white dark:bg-[#111318]">Date Added (Newest)</option>
-                  <option value="addedAt:asc" className="bg-white dark:bg-[#111318]">Date Added (Oldest)</option>
-                  <option value="title:asc" className="bg-white dark:bg-[#111318]">Alphabetical (A–Z)</option>
-                  <option value="title:desc" className="bg-white dark:bg-[#111318]">Alphabetical (Z–A)</option>
-                  <option value="artist:asc" className="bg-white dark:bg-[#111318]">Artist (A–Z)</option>
-                  <option value="artist:desc" className="bg-white dark:bg-[#111318]">Artist (Z–A)</option>
-                  <option value="album:asc" className="bg-white dark:bg-[#111318]">Album (A–Z)</option>
-                  <option value="duration:desc" className="bg-white dark:bg-[#111318]">Duration (Longest)</option>
-                  <option value="duration:asc" className="bg-white dark:bg-[#111318]">Duration (Shortest)</option>
-                  <option value="playCount:desc" className="bg-white dark:bg-[#111318]">Most Played</option>
-                </select>
-              </div>
+                <option value="addedAt:desc" className="bg-white dark:bg-[#111318]">Date Added (Newest)</option>
+                <option value="addedAt:asc" className="bg-white dark:bg-[#111318]">Date Added (Oldest)</option>
+                <option value="title:asc" className="bg-white dark:bg-[#111318]">Alphabetical (A–Z)</option>
+                <option value="title:desc" className="bg-white dark:bg-[#111318]">Alphabetical (Z–A)</option>
+                <option value="artist:asc" className="bg-white dark:bg-[#111318]">Artist (A–Z)</option>
+                <option value="artist:desc" className="bg-white dark:bg-[#111318]">Artist (Z–A)</option>
+                <option value="album:asc" className="bg-white dark:bg-[#111318]">Album (A–Z)</option>
+                <option value="duration:desc" className="bg-white dark:bg-[#111318]">Duration (Longest)</option>
+                <option value="duration:asc" className="bg-white dark:bg-[#111318]">Duration (Shortest)</option>
+                <option value="playCount:desc" className="bg-white dark:bg-[#111318]">Most Played</option>
+              </select>
+              <ChevronDown className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400 absolute right-1.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             </div>
           </div>
 
@@ -2888,7 +2933,7 @@ onFetchMetadata={() => onFetchTrackMetadata(trk)}
                     Auto-Scan Interval
                   </p>
                   <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                    Automatically check the set folder for new songs while GrooveR is open
+                    Automatically check the set folder for new songs while SongPoint is open
                   </p>
                 </div>
               </div>
@@ -2920,7 +2965,7 @@ onFetchMetadata={() => onFetchTrackMetadata(trk)}
                     Scan on App Startup
                   </p>
                   <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                    Automatically scan the linked folder once whenever GrooveR starts
+                    Automatically scan the linked folder once whenever SongPoint starts
                   </p>
                 </div>
               </div>
@@ -3027,7 +3072,7 @@ onFetchMetadata={() => onFetchTrackMetadata(trk)}
 
       {/* SETTINGS VIEW */}
       {view === 'settings' && (
-        <section className="space-y-6">
+        <section className="space-y-8">
           <div>
             {!isPivot && (
               <h1 className="font-display text-2xl sm:text-3xl font-bold text-zinc-900 dark:text-white tracking-tight">
@@ -3035,285 +3080,176 @@ onFetchMetadata={() => onFetchTrackMetadata(trk)}
               </h1>
             )}
             <p className={`text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 ${isPivot ? '' : 'mt-1'}`}>
-              Appearance, theme, swipe speed, playback speed, typography & lockscreen
+              Organized by appearance, library layout, audio DSP, and battery &amp; lockscreen behavior
             </p>
           </div>
 
-          {/* Appearance Mode (Light / Dark / System Radio Buttons) */}
-          <div
-            className={`p-5 border space-y-3.5 ${
-              isPivot
-                ? 'rounded-none bg-white dark:bg-black border-zinc-200 dark:border-white/15'
-                : 'rounded-2xl bg-white dark:bg-[#111318] border-zinc-200 dark:border-white/[0.07]'
-            }`}
-          >
-            <div className="flex items-center gap-2.5">
-              {colorMode === 'light' ? (
-                <Sun className="w-4 h-4 text-[var(--accent-primary)]" />
-              ) : colorMode === 'system' ? (
-                <Monitor className="w-4 h-4 text-[var(--accent-primary)]" />
-              ) : (
-                <Moon className="w-4 h-4 text-[var(--accent-primary)]" />
-              )}
-              <div>
-                <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">Appearance Mode</h2>
-                <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                  Choose Light, Dark, or follow your device System appearance
-                </p>
-              </div>
+          {/* 1. APPEARANCE */}
+          <div className="space-y-4">
+            <div className="flex items-center gap-2 pb-2 border-b border-zinc-200 dark:border-white/[0.08]">
+              <Palette className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
+              <h2 className="text-xs font-bold uppercase tracking-[0.14em] text-zinc-600 dark:text-zinc-300">
+                Appearance
+              </h2>
             </div>
 
-            <div role="radiogroup" aria-label="Appearance Mode" className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              {(
-                [
-                  { id: 'light', label: 'Light', desc: 'Crisp daylight contrast', Icon: Sun },
-                  { id: 'dark', label: 'Dark', desc: 'Obsidian & OLED dark', Icon: Moon },
-                  { id: 'system', label: 'System', desc: 'Matches device theme', Icon: Monitor },
-                ] as const
-              ).map(({ id, label, desc, Icon }) => {
-                const selected = colorMode === id;
-                return (
-                  <label
-                    key={id}
-                    className={`min-h-[54px] px-3.5 py-2.5 border cursor-pointer transition-colors flex items-center gap-3 ${
-                      isPivot ? 'rounded-none' : 'rounded-xl'
-                    } ${
-                      selected
-                        ? 'bg-[var(--accent-tint)] border-[var(--accent-border)] text-zinc-900 dark:text-white'
-                        : 'bg-zinc-100 dark:bg-[#0D0F14] border-zinc-200 dark:border-white/[0.08] text-zinc-700 dark:text-zinc-300 hover:border-zinc-300 dark:hover:border-white/20'
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="settings-color-mode"
-                      value={id}
-                      checked={selected}
-                      onChange={() => onSelectColorMode(id)}
-                      className="w-4 h-4 accent-[var(--accent-primary)] shrink-0 cursor-pointer"
-                    />
-                    <Icon className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold leading-tight">{label}</p>
-                      <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5 truncate">{desc}</p>
-                    </div>
-                  </label>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Dropdown Controls Grid: Interface Theme, Swipe Speed, Button Color Scheme, Songs Display, Typography */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {/* Interface Theme Dropdown */}
+            {/* Appearance Mode (Light / Dark / System Radio Buttons) */}
             <div
-              className={`p-5 border space-y-3 ${
+              className={`p-5 border space-y-3.5 ${
                 isPivot
                   ? 'rounded-none bg-white dark:bg-black border-zinc-200 dark:border-white/15'
                   : 'rounded-2xl bg-white dark:bg-[#111318] border-zinc-200 dark:border-white/[0.07]'
               }`}
             >
-              <label htmlFor="settings-ui-theme" className="flex items-start gap-2.5 cursor-pointer">
-                <LayoutGrid className="w-4 h-4 text-[var(--accent-primary)] mt-0.5 shrink-0" />
+              <div className="flex items-center gap-2.5">
+                {colorMode === 'light' ? (
+                  <Sun className="w-4 h-4 text-[var(--accent-primary)]" />
+                ) : colorMode === 'system' ? (
+                  <Monitor className="w-4 h-4 text-[var(--accent-primary)]" />
+                ) : (
+                  <Moon className="w-4 h-4 text-[var(--accent-primary)]" />
+                )}
                 <div>
-                  <span className="block text-sm font-semibold text-zinc-900 dark:text-white">Interface Theme</span>
-                  <span className="block text-xs text-zinc-500 dark:text-zinc-400">
-                    Switch between GrooveR Modern cards or Metro Pivot swipe headers
-                  </span>
+                  <h3 className="text-sm font-semibold text-zinc-900 dark:text-white">Appearance Mode</h3>
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                    Choose Light, Dark, or follow your device System appearance
+                  </p>
                 </div>
-              </label>
+              </div>
 
-              <div className="relative">
-                <select
-                  id="settings-ui-theme"
-                  value={uiTheme}
-                  onChange={(e) => onSelectUiTheme(e.target.value as UiTheme)}
-                  className={`w-full min-h-[46px] appearance-none pl-3.5 pr-10 bg-zinc-100 dark:bg-[#0D0F14] border border-zinc-200 dark:border-white/[0.1] text-sm font-semibold text-zinc-900 dark:text-white focus:outline-none focus:border-[var(--accent-primary)] cursor-pointer ${
-                    isPivot ? 'rounded-none' : 'rounded-xl'
-                  }`}
-                >
-                  <option value="groover" className="bg-white dark:bg-[#111318]">
-                    GrooveR Modern — Modern deck & rounded cards
-                  </option>
-                  <option value="pivot" className="bg-white dark:bg-[#111318]">
-                    Metro Pivot — Panoramic swipe headers & A–Z tiles
-                  </option>
-                </select>
-                <ChevronDown className="w-4 h-4 text-zinc-500 dark:text-zinc-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <div role="radiogroup" aria-label="Appearance Mode" className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                {(
+                  [
+                    { id: 'light', label: 'Light', desc: 'Crisp daylight contrast', Icon: Sun },
+                    { id: 'dark', label: 'Dark', desc: 'Obsidian & OLED dark', Icon: Moon },
+                    { id: 'system', label: 'System', desc: 'Matches device theme', Icon: Monitor },
+                  ] as const
+                ).map(({ id, label, desc, Icon }) => {
+                  const selected = colorMode === id;
+                  return (
+                    <label
+                      key={id}
+                      className={`min-h-[54px] px-3.5 py-2.5 border cursor-pointer transition-colors flex items-center gap-3 ${
+                        isPivot ? 'rounded-none' : 'rounded-xl'
+                      } ${
+                        selected
+                          ? 'bg-[var(--accent-tint)] border-[var(--accent-border)] text-zinc-900 dark:text-white'
+                          : 'bg-zinc-100 dark:bg-[#0D0F14] border-zinc-200 dark:border-white/[0.08] text-zinc-700 dark:text-zinc-300 hover:border-zinc-300 dark:hover:border-white/20'
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="settings-color-mode"
+                        value={id}
+                        checked={selected}
+                        onChange={() => onSelectColorMode(id)}
+                        className="w-4 h-4 accent-[var(--accent-primary)] shrink-0 cursor-pointer"
+                      />
+                      <Icon className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold leading-tight">{label}</p>
+                        <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5 truncate">{desc}</p>
+                      </div>
+                    </label>
+                  );
+                })}
               </div>
             </div>
 
-            {/* Swipe Animation Speed Dropdown */}
-            <div
-              className={`p-5 border space-y-3 ${
-                isPivot
-                  ? 'rounded-none bg-white dark:bg-black border-zinc-200 dark:border-white/15'
-                  : 'rounded-2xl bg-white dark:bg-[#111318] border-zinc-200 dark:border-white/[0.07]'
-              }`}
-            >
-              <div className="flex items-start justify-between gap-2">
-                <label htmlFor="settings-swipe-speed" className="flex items-start gap-2.5 cursor-pointer">
-                  <MoveHorizontal className="w-4 h-4 text-[var(--accent-primary)] mt-0.5 shrink-0" />
-                  <div>
-                    <span className="block text-sm font-semibold text-zinc-900 dark:text-white">Swipe Animation Speed</span>
-                    <span className="block text-xs text-zinc-500 dark:text-zinc-400">
-                      Control how smoothly tabs glide in Metro Pivot
-                    </span>
-                  </div>
-                </label>
-                <span className="text-xs font-mono-nums text-[var(--accent-soft)] shrink-0">
-                  {swipeDurationMs} ms
-                </span>
-              </div>
-
-              <div className="relative">
-                <select
-                  id="settings-swipe-speed"
-                  value={swipeSpeed}
-                  onChange={(e) => onSelectSwipeSpeed(e.target.value as SwipeSpeedOption)}
-                  className={`w-full min-h-[46px] appearance-none pl-3.5 pr-10 bg-zinc-100 dark:bg-[#0D0F14] border border-zinc-200 dark:border-white/[0.1] text-sm font-semibold text-zinc-900 dark:text-white focus:outline-none focus:border-[var(--accent-primary)] cursor-pointer ${
-                    isPivot ? 'rounded-none' : 'rounded-xl'
-                  }`}
-                >
-                  {SWIPE_SPEED_PRESETS.map((preset) => (
-                    <option key={preset.id} value={preset.id} className="bg-white dark:bg-[#111318]">
-                      {preset.label} — {preset.description}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown className="w-4 h-4 text-zinc-500 dark:text-zinc-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              </div>
-            </div>
-
-            {/* Button Color Scheme Dropdown */}
-            <div
-              className={`p-5 border space-y-3 ${
-                isPivot
-                  ? 'rounded-none bg-white dark:bg-black border-zinc-200 dark:border-white/15'
-                  : 'rounded-2xl bg-white dark:bg-[#111318] border-zinc-200 dark:border-white/[0.07]'
-              }`}
-            >
-              <div className="flex items-start justify-between gap-2">
-                <label htmlFor="settings-button-color" className="flex items-start gap-2.5 cursor-pointer">
-                  <Palette className="w-4 h-4 text-[var(--accent-primary)] mt-0.5 shrink-0" />
-                  <div>
-                    <span className="block text-sm font-semibold text-zinc-900 dark:text-white">Button Color Scheme</span>
-                    <span className="block text-xs text-zinc-500 dark:text-zinc-400">
-                      Accent tint for buttons, toggles & active controls
-                    </span>
-                  </div>
-                </label>
-                <span
-                  className="w-5 h-5 rounded-full border border-black/15 dark:border-white/25 shrink-0 mt-0.5"
-                  style={{
-                    backgroundColor:
-                      BUTTON_COLOR_PRESETS.find((p) => p.id === buttonColorScheme)?.primary ?? '#2E8BFF',
-                  }}
-                  aria-hidden="true"
-                />
-              </div>
-
-              <div className="relative">
-                <select
-                  id="settings-button-color"
-                  value={buttonColorScheme}
-                  onChange={(e) => onSelectButtonColorScheme(e.target.value as ButtonColorScheme)}
-                  className={`w-full min-h-[46px] appearance-none pl-3.5 pr-10 bg-zinc-100 dark:bg-[#0D0F14] border border-zinc-200 dark:border-white/[0.1] text-sm font-semibold text-zinc-900 dark:text-white focus:outline-none focus:border-[var(--accent-primary)] cursor-pointer ${
-                    isPivot ? 'rounded-none' : 'rounded-xl'
-                  }`}
-                >
-                  {BUTTON_COLOR_PRESETS.map((preset) => (
-                    <option key={preset.id} value={preset.id} className="bg-white dark:bg-[#111318]">
-                      {preset.label}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown className="w-4 h-4 text-zinc-500 dark:text-zinc-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              </div>
-            </div>
-
-            {/* Songs Screen Display Dropdown */}
-            <div
-              className={`p-5 border space-y-3 ${
-                isPivot
-                  ? 'rounded-none bg-white dark:bg-black border-zinc-200 dark:border-white/15'
-                  : 'rounded-2xl bg-white dark:bg-[#111318] border-zinc-200 dark:border-white/[0.07]'
-              }`}
-            >
-              <label htmlFor="settings-songs-display" className="flex items-start gap-2.5 cursor-pointer">
-                <Layers className="w-4 h-4 text-[var(--accent-primary)] mt-0.5 shrink-0" />
-                <div>
-                  <span className="block text-sm font-semibold text-zinc-900 dark:text-white">Songs Screen Display</span>
-                  <span className="block text-xs text-zinc-500 dark:text-zinc-400">
-                    Choose compact rows or a swipeable deck of cards
-                  </span>
-                </div>
-              </label>
-
-              <div className="relative">
-                <select
-                  id="settings-songs-display"
-                  value={songsDisplayMode}
-                  onChange={(e) => onSelectSongsDisplayMode(e.target.value as SongsDisplayMode)}
-                  className={`w-full min-h-[46px] appearance-none pl-3.5 pr-10 bg-zinc-100 dark:bg-[#0D0F14] border border-zinc-200 dark:border-white/[0.1] text-sm font-semibold text-zinc-900 dark:text-white focus:outline-none focus:border-[var(--accent-primary)] cursor-pointer ${
-                    isPivot ? 'rounded-none' : 'rounded-xl'
-                  }`}
-                >
-                  <option value="list" className="bg-white dark:bg-[#111318]">
-                    Song List — Compact rows
-                  </option>
-                  <option value="deck" className="bg-white dark:bg-[#111318]">
-                    Deck of Cards — Swipeable stack
-                  </option>
-                </select>
-                <ChevronDown className="w-4 h-4 text-zinc-500 dark:text-zinc-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              </div>
-            </div>
-          </div>
-
-          {/* Typography Dropdown */}
-          <div
-            className={`p-5 border space-y-3 ${
-              isPivot
-                ? 'rounded-none bg-white dark:bg-black border-zinc-200 dark:border-white/15'
-                : 'rounded-2xl bg-white dark:bg-[#111318] border-zinc-200 dark:border-white/[0.07]'
-            }`}
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <label htmlFor="settings-typography" className="flex items-start gap-2.5 cursor-pointer">
-                <Type className="w-4 h-4 text-[var(--accent-primary)] mt-0.5 shrink-0" />
-                <div>
-                  <span className="block text-sm font-semibold text-zinc-900 dark:text-white">Typography</span>
-                  <span className="block text-xs text-zinc-500 dark:text-zinc-400">
-                    Choose your preferred app typeface across titles and lists
-                  </span>
-                </div>
-              </label>
-              <span className="text-xs text-[var(--accent-soft)] font-medium">
-                {FONT_PRESETS.find((p) => p.id === fontFamily)?.label ?? 'System Default'}
-              </span>
-            </div>
-
-            <div className="relative">
-              <select
-                id="settings-typography"
-                value={fontFamily}
-                onChange={(e) => onSelectFont(e.target.value as FontOption)}
-                className={`w-full min-h-[46px] appearance-none pl-3.5 pr-10 bg-zinc-100 dark:bg-[#0D0F14] border border-zinc-200 dark:border-white/[0.1] text-sm font-semibold text-zinc-900 dark:text-white focus:outline-none focus:border-[var(--accent-primary)] cursor-pointer ${
-                  isPivot ? 'rounded-none' : 'rounded-xl'
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Button Color Scheme Dropdown */}
+              <div
+                className={`p-5 border space-y-3 ${
+                  isPivot
+                    ? 'rounded-none bg-white dark:bg-black border-zinc-200 dark:border-white/15'
+                    : 'rounded-2xl bg-white dark:bg-[#111318] border-zinc-200 dark:border-white/[0.07]'
                 }`}
               >
-                {FONT_PRESETS.map((preset) => (
-                  <option key={preset.id} value={preset.id} className="bg-white dark:bg-[#111318]">
-                    {preset.label} — {preset.description}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="w-4 h-4 text-zinc-500 dark:text-zinc-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            </div>
-          </div>
+                <div className="flex items-start justify-between gap-2">
+                  <label htmlFor="settings-button-color" className="flex items-start gap-2.5 cursor-pointer">
+                    <Palette className="w-4 h-4 text-[var(--accent-primary)] mt-0.5 shrink-0" />
+                    <div>
+                      <span className="block text-sm font-semibold text-zinc-900 dark:text-white">
+                        Button Color Scheme
+                      </span>
+                      <span className="block text-xs text-zinc-500 dark:text-zinc-400">
+                        Accent tint for buttons, toggles &amp; active controls
+                      </span>
+                    </div>
+                  </label>
+                  <span
+                    className="w-5 h-5 rounded-full border border-black/15 dark:border-white/25 shrink-0 mt-0.5"
+                    style={{
+                      backgroundColor:
+                        BUTTON_COLOR_PRESETS.find((p) => p.id === buttonColorScheme)?.primary ?? '#2E8BFF',
+                    }}
+                    aria-hidden="true"
+                  />
+                </div>
 
-          {/* UI Scaling & Lockscreen Widget Settings */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="relative">
+                  <select
+                    id="settings-button-color"
+                    value={buttonColorScheme}
+                    onChange={(e) => onSelectButtonColorScheme(e.target.value as ButtonColorScheme)}
+                    className={`w-full min-h-[46px] appearance-none pl-3.5 pr-10 bg-zinc-100 dark:bg-[#0D0F14] border border-zinc-200 dark:border-white/[0.1] text-sm font-semibold text-zinc-900 dark:text-white focus:outline-none focus:border-[var(--accent-primary)] cursor-pointer ${
+                      isPivot ? 'rounded-none' : 'rounded-xl'
+                    }`}
+                  >
+                    {BUTTON_COLOR_PRESETS.map((preset) => (
+                      <option key={preset.id} value={preset.id} className="bg-white dark:bg-[#111318]">
+                        {preset.label}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className="w-4 h-4 text-zinc-500 dark:text-zinc-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                </div>
+              </div>
+
+              {/* Typography Dropdown */}
+              <div
+                className={`p-5 border space-y-3 ${
+                  isPivot
+                    ? 'rounded-none bg-white dark:bg-black border-zinc-200 dark:border-white/15'
+                    : 'rounded-2xl bg-white dark:bg-[#111318] border-zinc-200 dark:border-white/[0.07]'
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label htmlFor="settings-typography" className="flex items-start gap-2.5 cursor-pointer">
+                    <Type className="w-4 h-4 text-[var(--accent-primary)] mt-0.5 shrink-0" />
+                    <div>
+                      <span className="block text-sm font-semibold text-zinc-900 dark:text-white">Typography</span>
+                      <span className="block text-xs text-zinc-500 dark:text-zinc-400">
+                        Choose your preferred app typeface
+                      </span>
+                    </div>
+                  </label>
+                  <span className="text-xs text-[var(--accent-soft)] font-medium">
+                    {FONT_PRESETS.find((p) => p.id === fontFamily)?.label ?? 'System Default'}
+                  </span>
+                </div>
+
+                <div className="relative">
+                  <select
+                    id="settings-typography"
+                    value={fontFamily}
+                    onChange={(e) => onSelectFont(e.target.value as FontOption)}
+                    className={`w-full min-h-[46px] appearance-none pl-3.5 pr-10 bg-zinc-100 dark:bg-[#0D0F14] border border-zinc-200 dark:border-white/[0.1] text-sm font-semibold text-zinc-900 dark:text-white focus:outline-none focus:border-[var(--accent-primary)] cursor-pointer ${
+                      isPivot ? 'rounded-none' : 'rounded-xl'
+                    }`}
+                  >
+                    {FONT_PRESETS.map((preset) => (
+                      <option key={preset.id} value={preset.id} className="bg-white dark:bg-[#111318]">
+                        {preset.label} — {preset.description}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className="w-4 h-4 text-zinc-500 dark:text-zinc-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                </div>
+              </div>
+            </div>
+
+            {/* UI Scaling */}
             <div
               className={`p-5 border space-y-3 ${
                 isPivot
@@ -3325,7 +3261,7 @@ onFetchMetadata={() => onFetchTrackMetadata(trk)}
                 <div className="flex items-center gap-2.5">
                   <Maximize2 className="w-4 h-4 text-[var(--accent-primary)]" />
                   <div>
-                    <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">UI Scaling</h2>
+                    <h3 className="text-sm font-semibold text-zinc-900 dark:text-white">UI Scaling</h3>
                     <p className="text-xs text-zinc-500 dark:text-zinc-400">Adjust overall interface size</p>
                   </div>
                 </div>
@@ -3359,440 +3295,19 @@ onFetchMetadata={() => onFetchTrackMetadata(trk)}
                 })}
               </div>
             </div>
-
-            <div
-              className={`p-5 border flex items-center justify-between gap-4 ${
-                isPivot
-                  ? 'rounded-none bg-white dark:bg-black border-zinc-200 dark:border-white/15'
-                  : 'rounded-2xl bg-white dark:bg-[#111318] border-zinc-200 dark:border-white/[0.07]'
-              }`}
-            >
-              <div className="flex items-start gap-3 min-w-0">
-                <Smartphone className="w-5 h-5 text-[var(--accent-primary)] mt-0.5 shrink-0" />
-                <div className="min-w-0">
-                  <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">Lockscreen Player Widget</h2>
-                  <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
-                    Show artwork & transport controls on the OnePlus 15R lockscreen and notification shade via standard OS MediaSession.
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={lockscreenWidget}
-                onClick={() => onToggleLockscreenWidget(!lockscreenWidget)}
-                className={`relative w-12 h-7 rounded-full transition-colors shrink-0 ${
-                  lockscreenWidget ? 'bg-[var(--accent-primary)]' : 'bg-zinc-300 dark:bg-white/15'
-                }`}
-                aria-label="Toggle lockscreen player widget"
-              >
-                <span
-                  className={`block w-5 h-5 rounded-full bg-white shadow transition-transform ${
-                    lockscreenWidget ? 'translate-x-6' : 'translate-x-1'
-                  }`}
-                />
-              </button>
-            </div>
           </div>
 
-          {/* Shuffle Repeat Played Songs Setting */}
-          <div
-            className={`p-5 border flex items-center justify-between gap-4 ${
-              isPivot
-                ? 'rounded-none bg-white dark:bg-black border-zinc-200 dark:border-white/15'
-                : 'rounded-2xl bg-white dark:bg-[#111318] border-zinc-200 dark:border-white/[0.07]'
-            }`}
-          >
-            <div className="flex items-start gap-3 min-w-0">
-              <Shuffle className="w-5 h-5 text-[var(--accent-primary)] mt-0.5 shrink-0" />
-              <div className="min-w-0">
-                <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">
-                  Repeat Heard Songs in Shuffle
-                </h2>
-                <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
-                  {shuffleRepeatPlayed
-                    ? 'On: Songs in the shuffled list are picked freely at random and already heard tracks may repeat.'
-                    : 'Off: Every song in the shuffled list plays once without repeating. Stops at the end unless Repeat All is enabled.'}
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={shuffleRepeatPlayed}
-              onClick={() => onToggleShuffleRepeatPlayed(!shuffleRepeatPlayed)}
-              className={`relative w-12 h-7 rounded-full transition-colors shrink-0 ${
-                shuffleRepeatPlayed ? 'bg-[var(--accent-primary)]' : 'bg-zinc-300 dark:bg-white/15'
-              }`}
-              aria-label="Toggle repeat heard songs in shuffle"
-            >
-              <span
-                className={`block w-5 h-5 rounded-full bg-white shadow transition-transform ${
-                  shuffleRepeatPlayed ? 'translate-x-6' : 'translate-x-1'
-                }`}
-              />
-            </button>
-          </div>
-
-          {/* Artists Page Layout Toggle (List vs Grid) */}
-          <div
-            className={`p-5 border flex flex-wrap items-center justify-between gap-4 ${
-              isPivot
-                ? 'rounded-none bg-white dark:bg-black border-zinc-200 dark:border-white/15'
-                : 'rounded-2xl bg-white dark:bg-[#111318] border-zinc-200 dark:border-white/[0.07]'
-            }`}
-          >
-            <div className="flex items-start gap-3 min-w-0">
-              <Mic2 className="w-5 h-5 text-[var(--accent-primary)] mt-0.5 shrink-0" />
-              <div className="min-w-0">
-                <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">
-                  Artists Page Layout
-                </h2>
-                <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
-                  {artistsDisplayMode === 'grid'
-                    ? 'Grid: Displays artists in multi-column portrait tiles.'
-                    : 'List: Displays artists in compact horizontal rows (default).'}
-                </p>
-              </div>
-            </div>
-            <div
-              role="radiogroup"
-              aria-label="Artists page layout"
-              className={`inline-flex items-center p-1 border shrink-0 ${
-                isPivot
-                  ? 'rounded-none bg-zinc-100 dark:bg-[#0D0F14] border-zinc-300 dark:border-white/20'
-                  : 'rounded-xl bg-zinc-100 dark:bg-[#0D0F14] border-zinc-200 dark:border-white/[0.08]'
-              }`}
-            >
-              <button
-                type="button"
-                role="radio"
-                aria-checked={artistsDisplayMode === 'list'}
-                onClick={() => onSelectArtistsDisplayMode('list')}
-                className={`min-h-[40px] px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
-                  isPivot ? 'rounded-none' : 'rounded-lg'
-                } ${
-                  artistsDisplayMode === 'list'
-                    ? 'bg-[var(--accent-primary)] text-[var(--accent-contrast)]'
-                    : 'text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white'
-                }`}
-              >
-                <List className="w-3.5 h-3.5" />
-                <span>List</span>
-              </button>
-              <button
-                type="button"
-                role="radio"
-                aria-checked={artistsDisplayMode === 'grid'}
-                onClick={() => onSelectArtistsDisplayMode('grid')}
-                className={`min-h-[40px] px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
-                  isPivot ? 'rounded-none' : 'rounded-lg'
-                } ${
-                  artistsDisplayMode === 'grid'
-                    ? 'bg-[var(--accent-primary)] text-[var(--accent-contrast)]'
-                    : 'text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white'
-                }`}
-              >
-                <LayoutGrid className="w-3.5 h-3.5" />
-                <span>Grid</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Battery & Performance Optimizations */}
-          <div
-            className={`p-5 border space-y-4 ${
-              isPivot
-                ? 'rounded-none bg-white dark:bg-black border-zinc-200 dark:border-white/15'
-                : 'rounded-2xl bg-white dark:bg-[#111318] border-zinc-200 dark:border-white/[0.07]'
-            }`}
-          >
-            <div className="flex items-center gap-2.5">
-              <BatteryCharging className="w-5 h-5 text-[var(--accent-primary)] shrink-0" />
-              <div>
-                <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">
-                  Battery &amp; Performance
-                </h2>
-                <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                  Balance uninterrupted locked-screen listening, headphone controls, and all-day battery life
-                </p>
-              </div>
+          {/* 2. UI & LIBRARY LAYOUT */}
+          <div className="space-y-4">
+            <div className="flex items-center gap-2 pb-2 border-b border-zinc-200 dark:border-white/[0.08]">
+              <LayoutGrid className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
+              <h2 className="text-xs font-bold uppercase tracking-[0.14em] text-zinc-600 dark:text-zinc-300">
+                UI &amp; Library Layout
+              </h2>
             </div>
 
-            {/* Keep Playback Awake While Locked */}
-            <div className="flex items-center justify-between gap-4 pt-2 border-t border-zinc-200/80 dark:border-white/[0.06]">
-              <div className="flex items-start gap-3 min-w-0">
-                <ShieldCheck className="w-4 h-4 text-[var(--accent-primary)] mt-0.5 shrink-0" />
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-zinc-900 dark:text-white">
-                    Keep Playback Awake While Locked
-                  </p>
-                  <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 leading-relaxed">
-                    Keeps your phone&apos;s audio system awake only while music is actively playing, so songs don&apos;t stop after 1–2 tracks and headphone buttons keep working with the screen off. Turns off immediately when you pause, using zero extra standby battery.
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={backgroundPlaybackWakeLock}
-                onClick={() => onToggleBackgroundPlaybackWakeLock(!backgroundPlaybackWakeLock)}
-                className={`relative w-12 h-7 rounded-full transition-colors shrink-0 ${
-                  backgroundPlaybackWakeLock ? 'bg-[var(--accent-primary)]' : 'bg-zinc-300 dark:bg-white/15'
-                }`}
-                aria-label="Toggle keep playback awake while locked"
-              >
-                <span
-                  className={`block w-5 h-5 rounded-full bg-white shadow transition-transform ${
-                    backgroundPlaybackWakeLock ? 'translate-x-6' : 'translate-x-1'
-                  }`}
-                />
-              </button>
-            </div>
-
-            {/* Seamless Next-Song Preload */}
-            <div className="flex items-center justify-between gap-4 pt-3 border-t border-zinc-200/80 dark:border-white/[0.06]">
-              <div className="flex items-start gap-3 min-w-0">
-                <Zap className="w-4 h-4 text-[var(--accent-primary)] mt-0.5 shrink-0" />
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-zinc-900 dark:text-white">
-                    Seamless Next-Song Preload
-                  </p>
-                  <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 leading-relaxed">
-                    Gets only the very next song ready ahead of time so tracks switch instantly with the screen locked. Prevents the brief silent pause where Android may stop background playback.
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={preloadNextTrack}
-                onClick={() => onTogglePreloadNextTrack(!preloadNextTrack)}
-                className={`relative w-12 h-7 rounded-full transition-colors shrink-0 ${
-                  preloadNextTrack ? 'bg-[var(--accent-primary)]' : 'bg-zinc-300 dark:bg-white/15'
-                }`}
-                aria-label="Toggle seamless next-song preload"
-              >
-                <span
-                  className={`block w-5 h-5 rounded-full bg-white shadow transition-transform ${
-                    preloadNextTrack ? 'translate-x-6' : 'translate-x-1'
-                  }`}
-                />
-              </button>
-            </div>
-
-            {/* Paused Lockscreen Standby Timeout */}
-            <div className="pt-3 border-t border-zinc-200/80 dark:border-white/[0.06] space-y-2.5">
-              <div className="flex items-start gap-3 min-w-0">
-                <Clock className="w-4 h-4 text-[var(--accent-primary)] mt-0.5 shrink-0" />
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-zinc-900 dark:text-white">
-                    Paused Lockscreen Standby
-                  </p>
-                  <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 leading-relaxed">
-                    <strong className="font-semibold text-zinc-700 dark:text-zinc-200">Off (Default):</strong> keeps lockscreen and headphone buttons permanently ready even during long pauses while letting your phone&apos;s CPU sleep. Pick 5, 15, or 30 min only if you want the lockscreen card hidden after a break (once hidden, headphone Play won&apos;t resume until you reopen GrooveR).
-                  </p>
-                </div>
-              </div>
-              <div
-                role="radiogroup"
-                aria-label="Paused lockscreen standby timeout"
-                className="grid grid-cols-4 gap-2"
-              >
-                {(
-                  [
-                    { value: 0, label: 'Off' },
-                    { value: 5, label: '5 min' },
-                    { value: 15, label: '15 min' },
-                    { value: 30, label: '30 min' },
-                  ] as const
-                ).map((opt) => {
-                  const selected = pauseStandbyTimeoutMinutes === opt.value;
-                  return (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      role="radio"
-                      aria-checked={selected}
-                      onClick={() => onChangePauseStandbyTimeoutMinutes(opt.value)}
-                      className={`min-h-[40px] px-2.5 py-2 text-xs font-semibold font-mono-nums border transition-colors ${
-                        isPivot ? 'rounded-none' : 'rounded-xl'
-                      } ${
-                        selected
-                          ? 'bg-[var(--accent-tint)] border-[var(--accent-border)] text-zinc-900 dark:text-white'
-                          : 'bg-zinc-100 dark:bg-[#0D0F14] border-zinc-200 dark:border-white/[0.06] text-zinc-700 dark:text-zinc-300 hover:border-zinc-300 dark:hover:border-white/15'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Hardware Audio Offload (Auto-Detach EQ) */}
-            <div className="flex items-center justify-between gap-4 pt-3 border-t border-zinc-200/80 dark:border-white/[0.06]">
-              <div className="flex items-start gap-3 min-w-0">
-                <Cpu className="w-4 h-4 text-[var(--accent-primary)] mt-0.5 shrink-0" />
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-zinc-900 dark:text-white">
-                    Hardware Audio Offload (Auto-Detach EQ)
-                  </p>
-                  <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 leading-relaxed">
-                    Lets your phone&apos;s built-in audio chip play music directly at lower power whenever the Equalizer is Flat and Visualizer is closed—no change to sound quality.
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={hardwareAudioBypass}
-                onClick={() => onToggleHardwareAudioBypass(!hardwareAudioBypass)}
-                className={`relative w-12 h-7 rounded-full transition-colors shrink-0 ${
-                  hardwareAudioBypass ? 'bg-[var(--accent-primary)]' : 'bg-zinc-300 dark:bg-white/15'
-                }`}
-                aria-label="Toggle hardware audio offload"
-              >
-                <span
-                  className={`block w-5 h-5 rounded-full bg-white shadow transition-transform ${
-                    hardwareAudioBypass ? 'translate-x-6' : 'translate-x-1'
-                  }`}
-                />
-              </button>
-            </div>
-
-            {/* Reduce Glass Blur Effects */}
-            <div className="flex items-center justify-between gap-4 pt-3 border-t border-zinc-200/80 dark:border-white/[0.06]">
-              <div className="flex items-start gap-3 min-w-0">
-                <Sparkles className="w-4 h-4 text-[var(--accent-primary)] mt-0.5 shrink-0" />
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-zinc-900 dark:text-white">
-                    Reduce Glass Blur Effects
-                  </p>
-                  <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 leading-relaxed">
-                    Uses crisp solid panels instead of live frosted-glass blur so browsing your library uses less graphics battery. Does not affect audio.
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={reduceVisualEffects}
-                onClick={() => onToggleReduceVisualEffects(!reduceVisualEffects)}
-                className={`relative w-12 h-7 rounded-full transition-colors shrink-0 ${
-                  reduceVisualEffects ? 'bg-[var(--accent-primary)]' : 'bg-zinc-300 dark:bg-white/15'
-                }`}
-                aria-label="Toggle reduce glass blur effects"
-              >
-                <span
-                  className={`block w-5 h-5 rounded-full bg-white shadow transition-transform ${
-                    reduceVisualEffects ? 'translate-x-6' : 'translate-x-1'
-                  }`}
-                />
-              </button>
-            </div>
-
-            {/* Phone OS Battery Tip */}
-            <div
-              className={`p-3.5 bg-zinc-100 dark:bg-[#0D0F14] border border-zinc-200/80 dark:border-white/[0.06] flex items-start gap-2.5 ${
-                isPivot ? 'rounded-none' : 'rounded-xl'
-              }`}
-            >
-              <Info className="w-4 h-4 text-[var(--accent-primary)] mt-0.5 shrink-0" />
-              <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed">
-                <strong className="font-semibold text-zinc-900 dark:text-white">Phone stopping music after a few minutes locked?</strong> Some phones aggressively close background apps by default. Open your phone&apos;s <strong className="font-semibold text-zinc-900 dark:text-white">Settings → Apps → GrooveR → Battery usage</strong> and pick <strong className="font-semibold text-zinc-900 dark:text-white">Unrestricted / Allow background activity</strong>.
-              </p>
-            </div>
-          </div>
-
-          {/* Artist Photos Library Controls */}
-          <div
-            className={`p-5 border flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
-              isPivot
-                ? 'rounded-none bg-white dark:bg-black border-zinc-200 dark:border-white/15'
-                : 'rounded-2xl bg-white dark:bg-[#111318] border-zinc-200 dark:border-white/[0.07]'
-            }`}
-          >
-            <div className="flex items-start gap-3 min-w-0">
-              <Sparkles className="w-5 h-5 text-[var(--accent-primary)] mt-0.5 shrink-0" />
-              <div className="min-w-0">
-                <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">Artist Photos</h2>
-                <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
-                  {isFetchingArtistPhotos && artistPhotoProgressText
-                    ? artistPhotoProgressText
-                    : allArtists.length === 0
-                      ? 'Add music to your library to fetch artist portraits online.'
-                      : allMissingArtistPhotoCount > 0
-                        ? `${allCachedArtistPhotoCount} cached · ${allMissingArtistPhotoCount} missing portraits`
-                        : `All ${allCachedArtistPhotoCount} artist portraits cached`}
-                </p>
-              </div>
-            </div>
-
-            {allArtists.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2 shrink-0">
-                {isFetchingArtistPhotos ? (
-                  <button
-                    type="button"
-                    onClick={onCancelFetchArtistPhotos}
-                    className={`min-h-[42px] px-4 bg-black/[0.05] dark:bg-white/[0.08] border border-zinc-300 dark:border-white/20 text-xs font-semibold text-zinc-900 dark:text-white inline-flex items-center gap-2 whitespace-nowrap ${
-                      isPivot ? 'rounded-none' : 'rounded-xl'
-                    }`}
-                  >
-                    <Square className="w-3.5 h-3.5 fill-current text-[var(--accent-primary)]" />
-                    <span>Stop</span>
-                  </button>
-                ) : (
-                  <>
-                    <button
-                      type="button"
-                      disabled={allMissingArtistPhotoCount === 0}
-                      onClick={() => onFetchAllArtistPhotos(allArtists, false)}
-                      className={`min-h-[42px] px-3.5 border text-xs font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap ${
-                        isPivot ? 'rounded-none' : 'rounded-xl'
-                      } ${
-                        allMissingArtistPhotoCount > 0
-                          ? 'bg-zinc-100 dark:bg-[#0D0F14] hover:bg-zinc-200 dark:hover:bg-white/[0.08] border-zinc-300 dark:border-white/15 text-zinc-900 dark:text-white'
-                          : 'bg-zinc-100/60 dark:bg-[#0D0F14]/60 border-zinc-200 dark:border-white/[0.06] text-zinc-400 dark:text-zinc-500 cursor-not-allowed'
-                      }`}
-                    >
-                      <Sparkles className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
-                      <span>
-                        {allMissingArtistPhotoCount > 0
-                          ? `Fetch Missing (${allMissingArtistPhotoCount})`
-                          : 'All Cached'}
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      disabled={allCachedArtistPhotoCount === 0}
-                      onClick={() => onFetchAllArtistPhotos(allArtists, true)}
-                      className={`min-h-[42px] px-3.5 border text-xs font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap ${
-                        isPivot ? 'rounded-none' : 'rounded-xl'
-                      } ${
-                        allCachedArtistPhotoCount > 0
-                          ? 'bg-zinc-100 dark:bg-[#0D0F14] hover:bg-zinc-200 dark:hover:bg-white/[0.08] border-zinc-300 dark:border-white/15 text-zinc-900 dark:text-white'
-                          : 'bg-zinc-100/60 dark:bg-[#0D0F14]/60 border-zinc-200 dark:border-white/[0.06] text-zinc-400 dark:text-zinc-500 cursor-not-allowed'
-                      }`}
-                    >
-                      <RefreshCw className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
-                      <span>Re-verify All</span>
-                    </button>
-                  </>
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* Global Song Speed (bits/sec) Setting Slider */}
-          {(() => {
-            const baseBps = Math.max(32_000, (activeTrackBitrateKbps || 320) * 1000);
-            const minBps = Math.round(baseBps * 0.5);
-            const maxBps = Math.round(baseBps * 2.0);
-            const stepBps = Math.max(1000, Math.round(baseBps * 0.01));
-            const currentBps = Math.round(baseBps * playbackRate);
-
-            return (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Interface Theme Dropdown */}
               <div
                 className={`p-5 border space-y-3 ${
                   isPivot
@@ -3800,95 +3315,661 @@ onFetchMetadata={() => onFetchTrackMetadata(trk)}
                     : 'rounded-2xl bg-white dark:bg-[#111318] border-zinc-200 dark:border-white/[0.07]'
                 }`}
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2.5">
-                    <Gauge className="w-4 h-4 text-[var(--accent-primary)]" />
-                    <div>
-                      <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">Global Song Speed (bits/sec)</h2>
-                      <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                        Adjust playback speed across all songs ({activeTrackBitrateKbps ? 'calibrated to active track' : '320,000 bps reference'})
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-mono-nums text-[var(--accent-soft)]">
-                      {currentBps.toLocaleString()} bps · {playbackRate.toFixed(2)}×
+                <label htmlFor="settings-ui-theme" className="flex items-start gap-2.5 cursor-pointer">
+                  <LayoutGrid className="w-4 h-4 text-[var(--accent-primary)] mt-0.5 shrink-0" />
+                  <div>
+                    <span className="block text-sm font-semibold text-zinc-900 dark:text-white">Interface Theme</span>
+                    <span className="block text-xs text-zinc-500 dark:text-zinc-400">
+                      Switch between SongPoint Modern cards or Metro Pivot swipe headers
                     </span>
-                    {Math.abs(playbackRate - 1) > 0.005 && (
-                      <button
-                        type="button"
-                        onClick={() => onChangePlaybackRate(1)}
-                        className="min-h-[32px] px-2.5 rounded-lg bg-zinc-200/80 dark:bg-white/[0.06] hover:bg-zinc-300/80 dark:hover:bg-white/[0.12] text-xs font-medium text-zinc-800 dark:text-zinc-200 inline-flex items-center gap-1 transition-colors"
-                      >
-                        <RotateCcw className="w-3 h-3" />
-                        <span>Reset</span>
-                      </button>
-                    )}
                   </div>
-                </div>
+                </label>
 
-                <div className="relative h-9 flex items-center" data-no-pivot-swipe="true">
-                  <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-2.5 rounded-full bg-zinc-300 dark:bg-[#2E3545] border border-zinc-400/40 dark:border-white/20 overflow-hidden pointer-events-none">
-                    <div
-                      className="h-full bg-[var(--accent-primary)] rounded-full"
-                      style={{
-                        width: `${Math.min(100, Math.max(0, ((playbackRate - 0.5) / 1.5) * 100))}%`,
-                      }}
-                    />
-                  </div>
-                  <div
-                    className="absolute top-1/2 -translate-y-1/2 w-0.5 h-4 bg-zinc-700/75 dark:bg-white/75 rounded-full pointer-events-none"
-                    style={{ left: '33.3333%' }}
-                    aria-hidden="true"
-                  />
-                  <input
-                    type="range"
-                    min={minBps}
-                    max={maxBps}
-                    step={stepBps}
-                    value={currentBps}
-                    onChange={(e) => onChangePlaybackRate(Number(e.target.value) / baseBps)}
-                    aria-label="Global song speed in bits per second"
-                    className="groover-range relative z-10 w-full h-9"
-                  />
-                </div>
-
-                <div className="flex items-center justify-between gap-2 text-[11px] font-mono-nums text-zinc-500 dark:text-zinc-400">
-                  <span className="whitespace-nowrap">0.50× · {minBps.toLocaleString()} bps</span>
-                  <span className="whitespace-nowrap">1.00× · {baseBps.toLocaleString()} bps</span>
-                  <span className="whitespace-nowrap">2.00× · {maxBps.toLocaleString()} bps</span>
+                <div className="relative">
+                  <select
+                    id="settings-ui-theme"
+                    value={uiTheme}
+                    onChange={(e) => onSelectUiTheme(e.target.value as UiTheme)}
+                    className={`w-full min-h-[46px] appearance-none pl-3.5 pr-10 bg-zinc-100 dark:bg-[#0D0F14] border border-zinc-200 dark:border-white/[0.1] text-sm font-semibold text-zinc-900 dark:text-white focus:outline-none focus:border-[var(--accent-primary)] cursor-pointer ${
+                      isPivot ? 'rounded-none' : 'rounded-xl'
+                    }`}
+                  >
+                    <option value="groover" className="bg-white dark:bg-[#111318]">
+                      SongPoint Modern — Modern deck &amp; rounded cards
+                    </option>
+                    <option value="pivot" className="bg-white dark:bg-[#111318]">
+                      Metro Pivot — Panoramic swipe headers &amp; A–Z tiles
+                    </option>
+                  </select>
+                  <ChevronDown className="w-4 h-4 text-zinc-500 dark:text-zinc-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 </div>
               </div>
-            );
-          })()}
 
-          {/* Equalizer DSP Shortcut */}
-          <div
-            className={`p-5 border flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
-              isPivot
-                ? 'rounded-none bg-white dark:bg-black border-zinc-200 dark:border-white/15'
-                : 'rounded-2xl bg-white dark:bg-[#111318] border-zinc-200 dark:border-white/[0.07]'
-            }`}
-          >
-            <div className="flex items-start gap-3 min-w-0">
-              <SlidersHorizontal className="w-5 h-5 text-[var(--accent-primary)] mt-0.5 shrink-0" />
-              <div className="min-w-0">
-                <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">5-Band Equalizer</h2>
-                <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-                  Configure audio DSP presets, preamp, and custom frequency bands
+              {/* Swipe Animation Speed Dropdown */}
+              <div
+                className={`p-5 border space-y-3 ${
+                  isPivot
+                    ? 'rounded-none bg-white dark:bg-black border-zinc-200 dark:border-white/15'
+                    : 'rounded-2xl bg-white dark:bg-[#111318] border-zinc-200 dark:border-white/[0.07]'
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <label htmlFor="settings-swipe-speed" className="flex items-start gap-2.5 cursor-pointer">
+                    <MoveHorizontal className="w-4 h-4 text-[var(--accent-primary)] mt-0.5 shrink-0" />
+                    <div>
+                      <span className="block text-sm font-semibold text-zinc-900 dark:text-white">
+                        Swipe Animation Speed
+                      </span>
+                      <span className="block text-xs text-zinc-500 dark:text-zinc-400">
+                        Control how smoothly tabs glide in Metro Pivot
+                      </span>
+                    </div>
+                  </label>
+                  <span className="text-xs font-mono-nums text-[var(--accent-soft)] shrink-0">
+                    {swipeDurationMs} ms
+                  </span>
+                </div>
+
+                <div className="relative">
+                  <select
+                    id="settings-swipe-speed"
+                    value={swipeSpeed}
+                    onChange={(e) => onSelectSwipeSpeed(e.target.value as SwipeSpeedOption)}
+                    className={`w-full min-h-[46px] appearance-none pl-3.5 pr-10 bg-zinc-100 dark:bg-[#0D0F14] border border-zinc-200 dark:border-white/[0.1] text-sm font-semibold text-zinc-900 dark:text-white focus:outline-none focus:border-[var(--accent-primary)] cursor-pointer ${
+                      isPivot ? 'rounded-none' : 'rounded-xl'
+                    }`}
+                  >
+                    {SWIPE_SPEED_PRESETS.map((preset) => (
+                      <option key={preset.id} value={preset.id} className="bg-white dark:bg-[#111318]">
+                        {preset.label} — {preset.description}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className="w-4 h-4 text-zinc-500 dark:text-zinc-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                </div>
+              </div>
+
+              {/* Songs Screen Display Dropdown */}
+              <div
+                className={`p-5 border space-y-3 ${
+                  isPivot
+                    ? 'rounded-none bg-white dark:bg-black border-zinc-200 dark:border-white/15'
+                    : 'rounded-2xl bg-white dark:bg-[#111318] border-zinc-200 dark:border-white/[0.07]'
+                }`}
+              >
+                <label htmlFor="settings-songs-display" className="flex items-start gap-2.5 cursor-pointer">
+                  <Layers className="w-4 h-4 text-[var(--accent-primary)] mt-0.5 shrink-0" />
+                  <div>
+                    <span className="block text-sm font-semibold text-zinc-900 dark:text-white">
+                      Songs Screen Display
+                    </span>
+                    <span className="block text-xs text-zinc-500 dark:text-zinc-400">
+                      Choose compact rows or a swipeable deck of cards
+                    </span>
+                  </div>
+                </label>
+
+                <div className="relative">
+                  <select
+                    id="settings-songs-display"
+                    value={songsDisplayMode}
+                    onChange={(e) => onSelectSongsDisplayMode(e.target.value as SongsDisplayMode)}
+                    className={`w-full min-h-[46px] appearance-none pl-3.5 pr-10 bg-zinc-100 dark:bg-[#0D0F14] border border-zinc-200 dark:border-white/[0.1] text-sm font-semibold text-zinc-900 dark:text-white focus:outline-none focus:border-[var(--accent-primary)] cursor-pointer ${
+                      isPivot ? 'rounded-none' : 'rounded-xl'
+                    }`}
+                  >
+                    <option value="list" className="bg-white dark:bg-[#111318]">
+                      Song List — Compact rows
+                    </option>
+                    <option value="deck" className="bg-white dark:bg-[#111318]">
+                      Deck of Cards — Swipeable stack
+                    </option>
+                  </select>
+                  <ChevronDown className="w-4 h-4 text-zinc-500 dark:text-zinc-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                </div>
+              </div>
+
+              {/* Artists Page Layout Toggle (List vs Grid) */}
+              <div
+                className={`p-5 border flex flex-wrap items-center justify-between gap-4 ${
+                  isPivot
+                    ? 'rounded-none bg-white dark:bg-black border-zinc-200 dark:border-white/15'
+                    : 'rounded-2xl bg-white dark:bg-[#111318] border-zinc-200 dark:border-white/[0.07]'
+                }`}
+              >
+                <div className="flex items-start gap-3 min-w-0">
+                  <Mic2 className="w-5 h-5 text-[var(--accent-primary)] mt-0.5 shrink-0" />
+                  <div className="min-w-0">
+                    <h3 className="text-sm font-semibold text-zinc-900 dark:text-white">
+                      Artists Page Layout
+                    </h3>
+                    <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
+                      {artistsDisplayMode === 'grid'
+                        ? 'Grid: Multi-column portrait tiles'
+                        : 'List: Compact horizontal rows (default)'}
+                    </p>
+                  </div>
+                </div>
+                <div
+                  role="radiogroup"
+                  aria-label="Artists page layout"
+                  className={`inline-flex items-center p-1 border shrink-0 ${
+                    isPivot
+                      ? 'rounded-none bg-zinc-100 dark:bg-[#0D0F14] border-zinc-300 dark:border-white/20'
+                      : 'rounded-xl bg-zinc-100 dark:bg-[#0D0F14] border-zinc-200 dark:border-white/[0.08]'
+                  }`}
+                >
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={artistsDisplayMode === 'list'}
+                    onClick={() => onSelectArtistsDisplayMode('list')}
+                    className={`min-h-[40px] px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
+                      isPivot ? 'rounded-none' : 'rounded-lg'
+                    } ${
+                      artistsDisplayMode === 'list'
+                        ? 'bg-[var(--accent-primary)] text-[var(--accent-contrast)]'
+                        : 'text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white'
+                    }`}
+                  >
+                    <List className="w-3.5 h-3.5" />
+                    <span>List</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={artistsDisplayMode === 'grid'}
+                    onClick={() => onSelectArtistsDisplayMode('grid')}
+                    className={`min-h-[40px] px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
+                      isPivot ? 'rounded-none' : 'rounded-lg'
+                    } ${
+                      artistsDisplayMode === 'grid'
+                        ? 'bg-[var(--accent-primary)] text-[var(--accent-contrast)]'
+                        : 'text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white'
+                    }`}
+                  >
+                    <LayoutGrid className="w-3.5 h-3.5" />
+                    <span>Grid</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Artist Photos Library Controls */}
+            <div
+              className={`p-5 border flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+                isPivot
+                  ? 'rounded-none bg-white dark:bg-black border-zinc-200 dark:border-white/15'
+                  : 'rounded-2xl bg-white dark:bg-[#111318] border-zinc-200 dark:border-white/[0.07]'
+              }`}
+            >
+              <div className="flex items-start gap-3 min-w-0">
+                <Sparkles className="w-5 h-5 text-[var(--accent-primary)] mt-0.5 shrink-0" />
+                <div className="min-w-0">
+                  <h3 className="text-sm font-semibold text-zinc-900 dark:text-white">Artist Photos</h3>
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
+                    {isFetchingArtistPhotos && artistPhotoProgressText
+                      ? artistPhotoProgressText
+                      : allArtists.length === 0
+                        ? 'Add music to your library to fetch artist portraits online.'
+                        : allMissingArtistPhotoCount > 0
+                          ? `${allCachedArtistPhotoCount} cached · ${allMissingArtistPhotoCount} missing portraits`
+                          : `All ${allCachedArtistPhotoCount} artist portraits cached`}
+                  </p>
+                </div>
+              </div>
+
+              {allArtists.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  {isFetchingArtistPhotos ? (
+                    <button
+                      type="button"
+                      onClick={onCancelFetchArtistPhotos}
+                      className={`min-h-[42px] px-4 bg-black/[0.05] dark:bg-white/[0.08] border border-zinc-300 dark:border-white/20 text-xs font-semibold text-zinc-900 dark:text-white inline-flex items-center gap-2 whitespace-nowrap ${
+                        isPivot ? 'rounded-none' : 'rounded-xl'
+                      }`}
+                    >
+                      <Square className="w-3.5 h-3.5 fill-current text-[var(--accent-primary)]" />
+                      <span>Stop</span>
+                    </button>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        disabled={allMissingArtistPhotoCount === 0}
+                        onClick={() => onFetchAllArtistPhotos(allArtists, false)}
+                        className={`min-h-[42px] px-3.5 border text-xs font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap ${
+                          isPivot ? 'rounded-none' : 'rounded-xl'
+                        } ${
+                          allMissingArtistPhotoCount > 0
+                            ? 'bg-zinc-100 dark:bg-[#0D0F14] hover:bg-zinc-200 dark:hover:bg-white/[0.08] border-zinc-300 dark:border-white/15 text-zinc-900 dark:text-white'
+                            : 'bg-zinc-100/60 dark:bg-[#0D0F14]/60 border-zinc-200 dark:border-white/[0.06] text-zinc-400 dark:text-zinc-500 cursor-not-allowed'
+                        }`}
+                      >
+                        <Sparkles className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+                        <span>
+                          {allMissingArtistPhotoCount > 0
+                            ? `Fetch Missing (${allMissingArtistPhotoCount})`
+                            : 'All Cached'}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={allCachedArtistPhotoCount === 0}
+                        onClick={() => onFetchAllArtistPhotos(allArtists, true)}
+                        className={`min-h-[42px] px-3.5 border text-xs font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap ${
+                          isPivot ? 'rounded-none' : 'rounded-xl'
+                        } ${
+                          allCachedArtistPhotoCount > 0
+                            ? 'bg-zinc-100 dark:bg-[#0D0F14] hover:bg-zinc-200 dark:hover:bg-white/[0.08] border-zinc-300 dark:border-white/15 text-zinc-900 dark:text-white'
+                            : 'bg-zinc-100/60 dark:bg-[#0D0F14]/60 border-zinc-200 dark:border-white/[0.06] text-zinc-400 dark:text-zinc-500 cursor-not-allowed'
+                        }`}
+                      >
+                        <RefreshCw className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+                        <span>Re-verify All</span>
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* 3. AUDIO & PLAYBACK */}
+          <div className="space-y-4">
+            <div className="flex items-center gap-2 pb-2 border-b border-zinc-200 dark:border-white/[0.08]">
+              <SlidersHorizontal className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
+              <h2 className="text-xs font-bold uppercase tracking-[0.14em] text-zinc-600 dark:text-zinc-300">
+                Audio &amp; Playback
+              </h2>
+            </div>
+
+            {/* Equalizer DSP Shortcut */}
+            <div
+              className={`p-5 border flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+                isPivot
+                  ? 'rounded-none bg-white dark:bg-black border-zinc-200 dark:border-white/15'
+                  : 'rounded-2xl bg-white dark:bg-[#111318] border-zinc-200 dark:border-white/[0.07]'
+              }`}
+            >
+              <div className="flex items-start gap-3 min-w-0">
+                <SlidersHorizontal className="w-5 h-5 text-[var(--accent-primary)] mt-0.5 shrink-0" />
+                <div className="min-w-0">
+                  <h3 className="text-sm font-semibold text-zinc-900 dark:text-white">5-Band Equalizer</h3>
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                    Configure audio DSP presets, preamp, and custom frequency bands
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={onOpenEq}
+                className={`min-h-[44px] px-4 bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-[var(--accent-contrast)] text-xs font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap transition-colors ${
+                  isPivot ? 'rounded-none' : 'rounded-xl'
+                }`}
+              >
+                <SlidersHorizontal className="w-4 h-4" />
+                <span>Open Equalizer</span>
+              </button>
+            </div>
+
+            {/* Global Song Speed (bits/sec) Setting Slider */}
+            {(() => {
+              const baseBps = Math.max(32_000, (activeTrackBitrateKbps || 320) * 1000);
+              const minBps = Math.round(baseBps * 0.5);
+              const maxBps = Math.round(baseBps * 2.0);
+              const stepBps = Math.max(1000, Math.round(baseBps * 0.01));
+              const currentBps = Math.round(baseBps * playbackRate);
+
+              return (
+                <div
+                  className={`p-5 border space-y-3 ${
+                    isPivot
+                      ? 'rounded-none bg-white dark:bg-black border-zinc-200 dark:border-white/15'
+                      : 'rounded-2xl bg-white dark:bg-[#111318] border-zinc-200 dark:border-white/[0.07]'
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <Gauge className="w-4 h-4 text-[var(--accent-primary)]" />
+                      <div>
+                        <h3 className="text-sm font-semibold text-zinc-900 dark:text-white">
+                          Global Song Speed (bits/sec)
+                        </h3>
+                        <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                          Adjust playback speed across all songs ({activeTrackBitrateKbps ? 'calibrated to active track' : '320,000 bps reference'})
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-mono-nums text-[var(--accent-soft)]">
+                        {currentBps.toLocaleString()} bps · {playbackRate.toFixed(2)}×
+                      </span>
+                      {Math.abs(playbackRate - 1) > 0.005 && (
+                        <button
+                          type="button"
+                          onClick={() => onChangePlaybackRate(1)}
+                          className="min-h-[32px] px-2.5 rounded-lg bg-zinc-200/80 dark:bg-white/[0.06] hover:bg-zinc-300/80 dark:hover:bg-white/[0.12] text-xs font-medium text-zinc-800 dark:text-zinc-200 inline-flex items-center gap-1 transition-colors"
+                        >
+                          <RotateCcw className="w-3 h-3" />
+                          <span>Reset</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="relative h-9 flex items-center" data-no-pivot-swipe="true">
+                    <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-2.5 rounded-full bg-zinc-300 dark:bg-[#2E3545] border border-zinc-400/40 dark:border-white/20 overflow-hidden pointer-events-none">
+                      <div
+                        className="h-full bg-[var(--accent-primary)] rounded-full"
+                        style={{
+                          width: `${Math.min(100, Math.max(0, ((playbackRate - 0.5) / 1.5) * 100))}%`,
+                        }}
+                      />
+                    </div>
+                    <div
+                      className="absolute top-1/2 -translate-y-1/2 w-0.5 h-4 bg-zinc-700/75 dark:bg-white/75 rounded-full pointer-events-none"
+                      style={{ left: '33.3333%' }}
+                      aria-hidden="true"
+                    />
+                    <input
+                      type="range"
+                      min={minBps}
+                      max={maxBps}
+                      step={stepBps}
+                      value={currentBps}
+                      onChange={(e) => onChangePlaybackRate(Number(e.target.value) / baseBps)}
+                      aria-label="Global song speed in bits per second"
+                      className="groover-range relative z-10 w-full h-9"
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 text-[11px] font-mono-nums text-zinc-500 dark:text-zinc-400">
+                    <span className="whitespace-nowrap">0.50× · {minBps.toLocaleString()} bps</span>
+                    <span className="whitespace-nowrap">1.00× · {baseBps.toLocaleString()} bps</span>
+                    <span className="whitespace-nowrap">2.00× · {maxBps.toLocaleString()} bps</span>
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* Shuffle & Hardware Offload */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div
+                className={`p-5 border flex items-center justify-between gap-4 ${
+                  isPivot
+                    ? 'rounded-none bg-white dark:bg-black border-zinc-200 dark:border-white/15'
+                    : 'rounded-2xl bg-white dark:bg-[#111318] border-zinc-200 dark:border-white/[0.07]'
+                }`}
+              >
+                <div className="flex items-start gap-3 min-w-0">
+                  <Shuffle className="w-5 h-5 text-[var(--accent-primary)] mt-0.5 shrink-0" />
+                  <div className="min-w-0">
+                    <h3 className="text-sm font-semibold text-zinc-900 dark:text-white">
+                      Repeat Heard Songs in Shuffle
+                    </h3>
+                    <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1 leading-relaxed">
+                      {shuffleRepeatPlayed
+                        ? 'On: Tracks are picked randomly and already heard songs may repeat.'
+                        : 'Off: Every song in the shuffled queue plays once before repeating.'}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={shuffleRepeatPlayed}
+                  onClick={() => onToggleShuffleRepeatPlayed(!shuffleRepeatPlayed)}
+                  className={`relative w-12 h-7 rounded-full transition-colors shrink-0 ${
+                    shuffleRepeatPlayed ? 'bg-[var(--accent-primary)]' : 'bg-zinc-300 dark:bg-white/15'
+                  }`}
+                  aria-label="Toggle repeat heard songs in shuffle"
+                >
+                  <span
+                    className={`block w-5 h-5 rounded-full bg-white shadow transition-transform ${
+                      shuffleRepeatPlayed ? 'translate-x-6' : 'translate-x-1'
+                    }`}
+                  />
+                </button>
+              </div>
+
+              <div
+                className={`p-5 border flex items-center justify-between gap-4 ${
+                  isPivot
+                    ? 'rounded-none bg-white dark:bg-black border-zinc-200 dark:border-white/15'
+                    : 'rounded-2xl bg-white dark:bg-[#111318] border-zinc-200 dark:border-white/[0.07]'
+                }`}
+              >
+                <div className="flex items-start gap-3 min-w-0">
+                  <Cpu className="w-5 h-5 text-[var(--accent-primary)] mt-0.5 shrink-0" />
+                  <div className="min-w-0">
+                    <h3 className="text-sm font-semibold text-zinc-900 dark:text-white">
+                      Hardware Audio Offload (Auto-Detach EQ)
+                    </h3>
+                    <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1 leading-relaxed">
+                      Lets your phone&apos;s built-in audio chip play music directly at lower power whenever the Equalizer is Flat and Visualizer is closed—no change to sound quality.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={hardwareAudioBypass}
+                  onClick={() => onToggleHardwareAudioBypass(!hardwareAudioBypass)}
+                  className={`relative w-12 h-7 rounded-full transition-colors shrink-0 ${
+                    hardwareAudioBypass ? 'bg-[var(--accent-primary)]' : 'bg-zinc-300 dark:bg-white/15'
+                  }`}
+                  aria-label="Toggle hardware audio offload"
+                >
+                  <span
+                    className={`block w-5 h-5 rounded-full bg-white shadow transition-transform ${
+                      hardwareAudioBypass ? 'translate-x-6' : 'translate-x-1'
+                    }`}
+                  />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* 4. BATTERY & LOCKSCREEN */}
+          <div className="space-y-4">
+            <div className="flex items-center gap-2 pb-2 border-b border-zinc-200 dark:border-white/[0.08]">
+              <BatteryCharging className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
+              <h2 className="text-xs font-bold uppercase tracking-[0.14em] text-zinc-600 dark:text-zinc-300">
+                Battery &amp; Lockscreen
+              </h2>
+            </div>
+
+            <div
+              className={`p-5 border space-y-4 ${
+                isPivot
+                  ? 'rounded-none bg-white dark:bg-black border-zinc-200 dark:border-white/15'
+                  : 'rounded-2xl bg-white dark:bg-[#111318] border-zinc-200 dark:border-white/[0.07]'
+              }`}
+            >
+              {/* Lockscreen Player Widget */}
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex items-start gap-3 min-w-0">
+                  <Smartphone className="w-4 h-4 text-[var(--accent-primary)] mt-0.5 shrink-0" />
+                  <div className="min-w-0">
+                    <h3 className="text-sm font-medium text-zinc-900 dark:text-white">Lockscreen Player Widget</h3>
+                    <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 leading-relaxed">
+                      Show artwork &amp; transport controls on your lockscreen, notification shade, and headphones via standard OS MediaSession.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={lockscreenWidget}
+                  onClick={() => onToggleLockscreenWidget(!lockscreenWidget)}
+                  className={`relative w-12 h-7 rounded-full transition-colors shrink-0 ${
+                    lockscreenWidget ? 'bg-[var(--accent-primary)]' : 'bg-zinc-300 dark:bg-white/15'
+                  }`}
+                  aria-label="Toggle lockscreen player widget"
+                >
+                  <span
+                    className={`block w-5 h-5 rounded-full bg-white shadow transition-transform ${
+                      lockscreenWidget ? 'translate-x-6' : 'translate-x-1'
+                    }`}
+                  />
+                </button>
+              </div>
+
+              {/* Keep Playback Awake While Locked */}
+              <div className="flex items-center justify-between gap-4 pt-3 border-t border-zinc-200/80 dark:border-white/[0.06]">
+                <div className="flex items-start gap-3 min-w-0">
+                  <ShieldCheck className="w-4 h-4 text-[var(--accent-primary)] mt-0.5 shrink-0" />
+                  <div className="min-w-0">
+                    <h3 className="text-sm font-medium text-zinc-900 dark:text-white">
+                      Keep Playback Awake While Locked
+                    </h3>
+                    <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 leading-relaxed">
+                      Keeps your phone&apos;s audio system awake only while music is actively playing, so songs don&apos;t stop after 1–2 tracks and headphone buttons keep working with the screen off. Turns off immediately when you pause, using zero extra standby battery.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={backgroundPlaybackWakeLock}
+                  onClick={() => onToggleBackgroundPlaybackWakeLock(!backgroundPlaybackWakeLock)}
+                  className={`relative w-12 h-7 rounded-full transition-colors shrink-0 ${
+                    backgroundPlaybackWakeLock ? 'bg-[var(--accent-primary)]' : 'bg-zinc-300 dark:bg-white/15'
+                  }`}
+                  aria-label="Toggle keep playback awake while locked"
+                >
+                  <span
+                    className={`block w-5 h-5 rounded-full bg-white shadow transition-transform ${
+                      backgroundPlaybackWakeLock ? 'translate-x-6' : 'translate-x-1'
+                    }`}
+                  />
+                </button>
+              </div>
+
+              {/* Seamless Next-Song Preload */}
+              <div className="flex items-center justify-between gap-4 pt-3 border-t border-zinc-200/80 dark:border-white/[0.06]">
+                <div className="flex items-start gap-3 min-w-0">
+                  <Zap className="w-4 h-4 text-[var(--accent-primary)] mt-0.5 shrink-0" />
+                  <div className="min-w-0">
+                    <h3 className="text-sm font-medium text-zinc-900 dark:text-white">
+                      Seamless Next-Song Preload
+                    </h3>
+                    <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 leading-relaxed">
+                      Gets only the very next song ready ahead of time so tracks switch instantly with the screen locked. Prevents the brief silent pause where Android may stop background playback.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={preloadNextTrack}
+                  onClick={() => onTogglePreloadNextTrack(!preloadNextTrack)}
+                  className={`relative w-12 h-7 rounded-full transition-colors shrink-0 ${
+                    preloadNextTrack ? 'bg-[var(--accent-primary)]' : 'bg-zinc-300 dark:bg-white/15'
+                  }`}
+                  aria-label="Toggle seamless next-song preload"
+                >
+                  <span
+                    className={`block w-5 h-5 rounded-full bg-white shadow transition-transform ${
+                      preloadNextTrack ? 'translate-x-6' : 'translate-x-1'
+                    }`}
+                  />
+                </button>
+              </div>
+
+              {/* Paused Lockscreen Standby Timeout */}
+              <div className="pt-3 border-t border-zinc-200/80 dark:border-white/[0.06] space-y-2.5">
+                <div className="flex items-start gap-3 min-w-0">
+                  <Clock className="w-4 h-4 text-[var(--accent-primary)] mt-0.5 shrink-0" />
+                  <div className="min-w-0">
+                    <h3 className="text-sm font-medium text-zinc-900 dark:text-white">
+                      Paused Lockscreen Standby
+                    </h3>
+                    <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 leading-relaxed">
+                      <strong className="font-semibold text-zinc-700 dark:text-zinc-200">Off (Default):</strong> keeps lockscreen and headphone buttons permanently ready even during long pauses while letting your phone&apos;s CPU sleep. Pick 5, 15, or 30 min only if you want the lockscreen card hidden after a break (once hidden, headphone Play won&apos;t resume until you reopen SongPoint).
+                    </p>
+                  </div>
+                </div>
+                <div
+                  role="radiogroup"
+                  aria-label="Paused lockscreen standby timeout"
+                  className="grid grid-cols-4 gap-2"
+                >
+                  {(
+                    [
+                      { value: 0, label: 'Off' },
+                      { value: 5, label: '5 min' },
+                      { value: 15, label: '15 min' },
+                      { value: 30, label: '30 min' },
+                    ] as const
+                  ).map((opt) => {
+                    const selected = pauseStandbyTimeoutMinutes === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        onClick={() => onChangePauseStandbyTimeoutMinutes(opt.value)}
+                        className={`min-h-[40px] px-2.5 py-2 text-xs font-semibold font-mono-nums border transition-colors ${
+                          isPivot ? 'rounded-none' : 'rounded-xl'
+                        } ${
+                          selected
+                            ? 'bg-[var(--accent-tint)] border-[var(--accent-border)] text-zinc-900 dark:text-white'
+                            : 'bg-zinc-100 dark:bg-[#0D0F14] border-zinc-200 dark:border-white/[0.06] text-zinc-700 dark:text-zinc-300 hover:border-zinc-300 dark:hover:border-white/15'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Reduce Glass Blur Effects */}
+              <div className="flex items-center justify-between gap-4 pt-3 border-t border-zinc-200/80 dark:border-white/[0.06]">
+                <div className="flex items-start gap-3 min-w-0">
+                  <Sparkles className="w-4 h-4 text-[var(--accent-primary)] mt-0.5 shrink-0" />
+                  <div className="min-w-0">
+                    <h3 className="text-sm font-medium text-zinc-900 dark:text-white">
+                      Reduce Glass Blur Effects
+                    </h3>
+                    <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 leading-relaxed">
+                      Uses crisp solid panels instead of live frosted-glass blur so browsing your library uses less graphics battery. Does not affect audio.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={reduceVisualEffects}
+                  onClick={() => onToggleReduceVisualEffects(!reduceVisualEffects)}
+                  className={`relative w-12 h-7 rounded-full transition-colors shrink-0 ${
+                    reduceVisualEffects ? 'bg-[var(--accent-primary)]' : 'bg-zinc-300 dark:bg-white/15'
+                  }`}
+                  aria-label="Toggle reduce glass blur effects"
+                >
+                  <span
+                    className={`block w-5 h-5 rounded-full bg-white shadow transition-transform ${
+                      reduceVisualEffects ? 'translate-x-6' : 'translate-x-1'
+                    }`}
+                  />
+                </button>
+              </div>
+
+              {/* Phone OS Battery Tip */}
+              <div
+                className={`p-3.5 bg-zinc-100 dark:bg-[#0D0F14] border border-zinc-200/80 dark:border-white/[0.06] flex items-start gap-2.5 ${
+                  isPivot ? 'rounded-none' : 'rounded-xl'
+                }`}
+              >
+                <Info className="w-4 h-4 text-[var(--accent-primary)] mt-0.5 shrink-0" />
+                <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed">
+                  <strong className="font-semibold text-zinc-900 dark:text-white">Phone stopping music after a few minutes locked?</strong> Some phones aggressively close background apps by default. Open your phone&apos;s <strong className="font-semibold text-zinc-900 dark:text-white">Settings → Apps → SongPoint → Battery usage</strong> and pick <strong className="font-semibold text-zinc-900 dark:text-white">Unrestricted / Allow background activity</strong>.
                 </p>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={onOpenEq}
-              className={`min-h-[44px] px-4 bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-[var(--accent-contrast)] text-xs font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap transition-colors ${
-                isPivot ? 'rounded-none' : 'rounded-xl'
-              }`}
-            >
-              <SlidersHorizontal className="w-4 h-4" />
-              <span>Open Equalizer</span>
-            </button>
           </div>
         </section>
       )}
@@ -3903,7 +3984,7 @@ onFetchMetadata={() => onFetchTrackMetadata(trk)}
               </h1>
             )}
             <p className={`text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 ${isPivot ? '' : 'mt-1'}`}>
-              App version, developer credit & release highlights
+              App version, what&apos;s new &amp; recent development highlights
             </p>
           </div>
 
@@ -3924,17 +4005,17 @@ onFetchMetadata={() => onFetchTrackMetadata(trk)}
                 >
                   <img
                     src="/pwa-192x192.png"
-                    alt="GrooveR app icon"
+                    alt="SongPoint app icon"
                     className="w-full h-full object-cover"
                   />
                 </div>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="font-display text-xl sm:text-2xl font-bold text-zinc-900 dark:text-white tracking-tight">
-                      GrooveR
+                      SongPoint
                     </h2>
                     <span className="text-xs font-mono-nums font-semibold text-[var(--accent-soft)]">
-                      v1.0.0
+                      v{RELEASE_HIGHLIGHTS[0]?.version ?? '1.2.0'}
                     </span>
                   </div>
                   <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-300 mt-1">
@@ -3947,11 +4028,11 @@ onFetchMetadata={() => onFetchTrackMetadata(trk)}
                 type="button"
                 onClick={() => {
                   const shareText =
-                    'Listening offline with GrooveR — local hi-fi music vault with 5-band EQ & Metro Pivot UI.';
+                    'Listening offline with SongPoint — local hi-fi music vault with 5-band EQ & Metro Pivot UI.';
                   if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
                     void navigator
                       .share({
-                        title: 'GrooveR — Offline Music Vault',
+                        title: 'SongPoint — Offline Music Vault',
                         text: shareText,
                       })
                       .catch(() => {});
@@ -3966,7 +4047,7 @@ onFetchMetadata={() => onFetchTrackMetadata(trk)}
                 }`}
               >
                 <Share2 className="w-4 h-4 text-[var(--accent-primary)]" />
-                <span>Share GrooveR</span>
+                <span>Share SongPoint</span>
               </button>
             </div>
 
@@ -3977,7 +4058,7 @@ onFetchMetadata={() => onFetchTrackMetadata(trk)}
               </p>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
               <div
                 className={`p-4 bg-zinc-100 dark:bg-[#0D0F14] border border-zinc-200 dark:border-white/[0.06] ${
                   isPivot ? 'rounded-none' : 'rounded-xl'
@@ -3985,7 +4066,7 @@ onFetchMetadata={() => onFetchTrackMetadata(trk)}
               >
                 <p className="text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">App Version</p>
                 <p className="text-base font-bold font-mono-nums text-zinc-900 dark:text-white mt-1">
-                  1.0.0
+                  {RELEASE_HIGHLIGHTS[0]?.version ?? '1.2.0'}
                 </p>
               </div>
               <div
@@ -3998,56 +4079,152 @@ onFetchMetadata={() => onFetchTrackMetadata(trk)}
                   Shivam Garg
                 </p>
               </div>
+              <div
+                className={`p-4 bg-zinc-100 dark:bg-[#0D0F14] border border-zinc-200 dark:border-white/[0.06] ${
+                  isPivot ? 'rounded-none' : 'rounded-xl'
+                }`}
+              >
+                <p className="text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Local Vault</p>
+                <p className="text-base font-bold font-mono-nums text-zinc-900 dark:text-white mt-1 truncate">
+                  {tracks.length} {tracks.length === 1 ? 'track' : 'tracks'} · {formatBytes(storageStats.totalAudioBytes)}
+                </p>
+              </div>
             </div>
           </div>
 
-          {/* Release Highlights & Offline Privacy Manifesto */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div
-              className={`p-5 border space-y-3 ${
-                isPivot
-                  ? 'rounded-none bg-white dark:bg-black border-zinc-200 dark:border-white/15'
-                  : 'rounded-2xl bg-white dark:bg-[#111318] border-zinc-200 dark:border-white/[0.07]'
-              }`}
-            >
-              <div className="flex items-center gap-2.5">
-                <Zap className="w-4 h-4 text-[var(--accent-primary)]" />
-                <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">What&apos;s New in v1.0.0</h2>
+          {/* What's New & Recent Development Highlights */}
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-zinc-200 dark:border-white/[0.08]">
+              <div className="flex items-center gap-2">
+                <Zap className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
+                <h2 className="text-xs font-bold uppercase tracking-[0.14em] text-zinc-600 dark:text-zinc-300">
+                  What&apos;s New &amp; Recent Development Highlights
+                </h2>
               </div>
-              <ul className="space-y-2 text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed">
-                <li className="flex items-start gap-2">
-                  <Headphones className="w-3.5 h-3.5 text-[var(--accent-primary)] mt-0.5 shrink-0" />
-                  <span>Dual UI architecture: GrooveR Modern deck mode & Metro Pivot panoramic gestures with adjustable glide speed.</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <SlidersHorizontal className="w-3.5 h-3.5 text-[var(--accent-primary)] mt-0.5 shrink-0" />
-                  <span>5-Band parametric WebAudio equalizer with preamp gain and bitrate-calibrated global playback speed.</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <FolderPlus className="w-3.5 h-3.5 text-[var(--accent-primary)] mt-0.5 shrink-0" />
-                  <span>Persistent music folder scanner with deduplicated incremental auto-scans on schedule.</span>
-                </li>
-              </ul>
+              <span className="text-[11px] font-mono-nums text-zinc-500 dark:text-zinc-400">
+                Updated with every release
+              </span>
             </div>
 
-            <div
-              className={`p-5 border space-y-3 ${
-                isPivot
-                  ? 'rounded-none bg-white dark:bg-black border-zinc-200 dark:border-white/15'
-                  : 'rounded-2xl bg-white dark:bg-[#111318] border-zinc-200 dark:border-white/[0.07]'
-              }`}
-            >
-              <div className="flex items-center gap-2.5">
-                <ShieldCheck className="w-4 h-4 text-[var(--accent-primary)]" />
-                <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">Zero-Cloud Privacy Pledge</h2>
-              </div>
-              <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed">
-                GrooveR runs 100% locally on your device. No account sign-in, no background analytics, no ads, and no audio uploads leave your phone or computer.
-              </p>
-              <div className="pt-1 text-xs font-mono-nums text-zinc-500 dark:text-zinc-400">
-                Vault status: {tracks.length} {tracks.length === 1 ? 'track' : 'tracks'} · {formatBytes(storageStats.totalAudioBytes)} stored locally
-              </div>
+            <div className="space-y-4">
+              {RELEASE_HIGHLIGHTS.map((release, idx) => {
+                const techOpen = Boolean(expandedTechReleases[release.version]);
+                return (
+                  <article
+                    key={release.version}
+                    className={`p-5 border space-y-3.5 ${
+                      isPivot
+                        ? 'rounded-none bg-white dark:bg-black border-zinc-200 dark:border-white/15'
+                        : 'rounded-2xl bg-white dark:bg-[#111318] border-zinc-200 dark:border-white/[0.07]'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="space-y-1 min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span
+                            className={`px-2 py-0.5 text-[11px] font-mono-nums font-bold border ${
+                              isPivot ? 'rounded-none' : 'rounded-md'
+                            } ${
+                              idx === 0
+                                ? 'bg-[var(--accent-tint)] border-[var(--accent-border)] text-[var(--accent-soft)]'
+                                : 'bg-zinc-100 dark:bg-[#0D0F14] border-zinc-200 dark:border-white/10 text-zinc-600 dark:text-zinc-300'
+                            }`}
+                          >
+                            v{release.version}
+                          </span>
+                          <span className="text-[11px] font-mono-nums text-zinc-500 dark:text-zinc-400">
+                            {release.date}
+                          </span>
+                          {idx === 0 && (
+                            <span className="text-[11px] font-semibold text-[var(--accent-soft)]">
+                              Latest
+                            </span>
+                          )}
+                        </div>
+                        <h3 className="text-sm sm:text-base font-semibold text-zinc-900 dark:text-white">
+                          {release.title}
+                        </h3>
+                      </div>
+                    </div>
+
+                    <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed">
+                      {release.summary}
+                    </p>
+
+                    <div className="space-y-1.5">
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                        What&apos;s New
+                      </p>
+                      <ul className="space-y-1.5 text-xs text-zinc-700 dark:text-zinc-200 leading-relaxed">
+                        {release.userHighlights.map((item, i) => (
+                          <li key={i} className="flex items-start gap-2">
+                            <Check className="w-3.5 h-3.5 text-[var(--accent-primary)] mt-0.5 shrink-0" />
+                            <span>{item}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    {release.techHighlights.length > 0 && (
+                      <div className="pt-2 border-t border-zinc-200/80 dark:border-white/[0.06]">
+                        <button
+                          type="button"
+                          aria-expanded={techOpen}
+                          onClick={() =>
+                            setExpandedTechReleases((prev) => ({
+                              ...prev,
+                              [release.version]: !prev[release.version],
+                            }))
+                          }
+                          className="w-full min-h-[34px] flex items-center justify-between gap-2 text-left text-xs font-semibold text-zinc-700 dark:text-zinc-300 hover:text-[var(--accent-soft)] transition-colors"
+                        >
+                          <span className="inline-flex items-center gap-2">
+                            <Cpu className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
+                            <span>Recent Development Highlights (Technical)</span>
+                          </span>
+                          <ChevronDown
+                            className={`w-4 h-4 text-zinc-500 transition-transform ${
+                              techOpen ? 'rotate-180' : ''
+                            }`}
+                          />
+                        </button>
+                        {techOpen && (
+                          <ul
+                            className={`mt-2 p-3 bg-zinc-100 dark:bg-[#0D0F14] border border-zinc-200/80 dark:border-white/[0.06] space-y-1.5 text-[11px] text-zinc-600 dark:text-zinc-300 leading-relaxed ${
+                              isPivot ? 'rounded-none' : 'rounded-xl'
+                            }`}
+                          >
+                            {release.techHighlights.map((note, i) => (
+                              <li key={i} className="flex items-start gap-2">
+                                <span className="text-[var(--accent-primary)] font-mono-nums select-none">›</span>
+                                <span>{note}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
             </div>
+          </div>
+
+          {/* Offline Privacy Manifesto */}
+          <div
+            className={`p-5 border space-y-2.5 ${
+              isPivot
+                ? 'rounded-none bg-white dark:bg-black border-zinc-200 dark:border-white/15'
+                : 'rounded-2xl bg-white dark:bg-[#111318] border-zinc-200 dark:border-white/[0.07]'
+            }`}
+          >
+            <div className="flex items-center gap-2.5">
+              <ShieldCheck className="w-4 h-4 text-[var(--accent-primary)]" />
+              <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">Zero-Cloud Privacy Pledge</h2>
+            </div>
+            <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed">
+              SongPoint runs 100% locally on your device. No account sign-in, no background analytics, no ads, and no audio uploads leave your phone or computer.
+            </p>
           </div>
         </section>
       )}
@@ -4096,7 +4273,7 @@ onFetchMetadata={() => onFetchTrackMetadata(trk)}
         <>
           {/* Mobile Compact Header */}
           <div className="flex items-center justify-between gap-3 lg:hidden">
-            <span className="font-display text-xl font-bold text-zinc-900 dark:text-white">GrooveR</span>
+            <span className="font-display text-xl font-bold text-zinc-900 dark:text-white">SongPoint</span>
             <div className="flex items-center gap-1.5">
               <OfflineIndicator />
               <PWAInstallButton compact />
@@ -4162,8 +4339,8 @@ onFetchMetadata={() => onFetchTrackMetadata(trk)}
             </div>
           </div>
 
-          {/* Mobile Search Bar */}
-          {activeView !== 'offline' && activeView !== 'settings' && activeView !== 'info' && (
+          {/* Mobile Search Bar (Songs view uses its inline compact toggle to preserve vertical space) */}
+          {activeView !== 'offline' && activeView !== 'settings' && activeView !== 'info' && activeView !== 'songs' && (
             <div className="relative lg:hidden">
               <Search className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input

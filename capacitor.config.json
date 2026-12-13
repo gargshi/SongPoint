@@ -1,6 +1,6 @@
 {
   "appId": "com.groover.music",
-  "appName": "GrooveR",
+  "appName": "SongPoint",
   "webDir": "dist",
   "server": {
     "androidScheme": "https"

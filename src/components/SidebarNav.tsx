@@ -75,7 +75,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
           className="text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] rounded-lg"
         >
           <span className="font-display text-xl font-bold tracking-tight text-zinc-900 dark:text-white whitespace-nowrap">
-            GrooveR
+            SongPoint
           </span>
         </button>
         <span className="text-xs font-mono-nums text-zinc-500">
