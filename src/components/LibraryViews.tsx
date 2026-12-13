@@ -49,6 +49,11 @@ import {
   Zap,
 } from 'lucide-react';
 import { RELEASE_HIGHLIGHTS } from '../data/changelog';
+import {
+  getCurrentAppReleaseTag,
+  UpdateCheckResult,
+  UpdateCheckStatus,
+} from '../lib/appUpdates';
 import { isLookupEligibleArtist, normalizeArtistKey } from '../lib/artistPhotoLookup';
 import {
   BUTTON_COLOR_PRESETS,
@@ -204,6 +209,10 @@ interface LibraryViewsProps {
   preloadNextTrack: boolean;
   onTogglePreloadNextTrack: (enabled: boolean) => void;
   onTogglePlay: () => void;
+  updateStatus: UpdateCheckStatus;
+  updateResult: UpdateCheckResult | null;
+  onCheckForUpdates: () => void;
+  onOpenUpdatePrompt: () => void;
   backHandlerRef?: React.MutableRefObject<(() => boolean) | null>;
 }
 
@@ -287,6 +296,10 @@ export const LibraryViews: React.FC<LibraryViewsProps> = ({
   preloadNextTrack,
   onTogglePreloadNextTrack,
   onTogglePlay,
+  updateStatus,
+  updateResult,
+  onCheckForUpdates,
+  onOpenUpdatePrompt,
   backHandlerRef,
 }) => {
   const isPivot = uiTheme === 'pivot';
@@ -4132,6 +4145,91 @@ onFetchMetadata={() => onFetchTrackMetadata(trk)}
                 <p className="text-base font-bold font-mono-nums text-zinc-900 dark:text-white mt-1 truncate">
                   {tracks.length} {tracks.length === 1 ? 'track' : 'tracks'} · {formatBytes(storageStats.totalAudioBytes)}
                 </p>
+              </div>
+            </div>
+
+            {/* App Updates Row */}
+            <div
+              className={`p-4 bg-zinc-100 dark:bg-[#0D0F14] border border-zinc-200 dark:border-white/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                isPivot ? 'rounded-none' : 'rounded-xl'
+              }`}
+            >
+              <div className="min-w-0 space-y-0.5">
+                <div className="flex items-center gap-2">
+                  <p className="text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                    GitHub Release Updates
+                  </p>
+                  <span className="text-[11px] font-mono-nums text-zinc-500 dark:text-zinc-400">
+                    ({getCurrentAppReleaseTag()})
+                  </span>
+                </div>
+                <p
+                  className={`text-xs font-medium ${
+                    updateStatus === 'update-available'
+                      ? 'text-[var(--accent-soft)]'
+                      : 'text-zinc-700 dark:text-zinc-200'
+                  }`}
+                >
+                  {updateStatus === 'checking'
+                    ? 'Checking GitHub Releases for a newer APK...'
+                    : updateStatus === 'update-available' && updateResult?.release
+                      ? `Update available: ${updateResult.release.tagName}`
+                      : updateStatus === 'up-to-date'
+                        ? `Up to date (${updateResult?.currentTag ?? getCurrentAppReleaseTag()})`
+                        : updateStatus === 'offline'
+                          ? 'Offline — connect to check for APK updates'
+                          : updateStatus === 'no-releases'
+                            ? 'No published releases found on GitHub yet'
+                            : updateStatus === 'unconfigured'
+                              ? 'Automatic update checks activate automatically in published release APKs'
+                              : updateStatus === 'error'
+                                ? `Could not check for updates${updateResult?.errorMessage ? ` (${updateResult.errorMessage})` : ''}`
+                                : 'Checks automatically on startup when online'}
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                {updateStatus === 'update-available' && updateResult?.release ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={onOpenUpdatePrompt}
+                      className={`min-h-[40px] px-4 bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-[var(--accent-contrast)] text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap transition-colors ${
+                        isPivot ? 'rounded-none' : 'rounded-xl'
+                      }`}
+                    >
+                      <Download className="w-4 h-4" />
+                      <span>Update ({updateResult.release.tagName})</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={onCheckForUpdates}
+                      aria-label="Recheck for updates"
+                      title="Recheck for updates"
+                      className={`min-h-[40px] min-w-[40px] flex items-center justify-center bg-white dark:bg-[#111318] border border-zinc-200 dark:border-white/[0.08] text-zinc-700 dark:text-zinc-200 hover:text-zinc-900 dark:hover:text-white transition-colors ${
+                        isPivot ? 'rounded-none' : 'rounded-xl'
+                      }`}
+                    >
+                      <RefreshCw className="w-4 h-4" />
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={updateStatus === 'checking'}
+                    onClick={onCheckForUpdates}
+                    className={`min-h-[40px] px-4 bg-white dark:bg-[#111318] hover:bg-zinc-50 dark:hover:bg-[#161922] disabled:opacity-60 border border-zinc-200 dark:border-white/[0.08] text-xs font-semibold text-zinc-900 dark:text-white inline-flex items-center gap-2 whitespace-nowrap transition-colors ${
+                      isPivot ? 'rounded-none' : 'rounded-xl'
+                    }`}
+                  >
+                    <RefreshCw
+                      className={`w-3.5 h-3.5 text-[var(--accent-primary)] ${
+                        updateStatus === 'checking' ? 'animate-spin' : ''
+                      }`}
+                    />
+                    <span>{updateStatus === 'checking' ? 'Checking...' : 'Check for Updates'}</span>
+                  </button>
+                )}
               </div>
             </div>
           </div>

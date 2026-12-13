@@ -51,9 +51,35 @@ jobs:
             npm install --legacy-peer-deps
           fi
 
+      - name: Compute build & release version metadata
+        id: build_meta
+        env:
+          RELEASES_REPO_OVERRIDE: ${{ vars.RELEASES_REPO }}
+        run: |
+          APP_BASE_VERSION=$(node -e '
+            const fs = require("fs");
+            const src = fs.readFileSync("src/data/changelog.ts", "utf8");
+            const m = src.match(/version:\s*["'\''](\d+\.\d+\.\d+)["'\'']/);
+            console.log(m ? m[1] : "1.0.0");
+          ')
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            TAG_NAME="${GITHUB_REF_NAME}"
+            VERSION_NAME="${TAG_NAME#v}"
+          else
+            VERSION_NAME="${APP_BASE_VERSION}.${GITHUB_RUN_NUMBER}"
+            TAG_NAME="v${VERSION_NAME}"
+          fi
+          TARGET_REPO="${RELEASES_REPO_OVERRIDE:-${GITHUB_REPOSITORY_OWNER}/SongPoint-Releases}"
+          echo "tag_name=$TAG_NAME" >> "$GITHUB_OUTPUT"
+          echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "target_repo=$TARGET_REPO" >> "$GITHUB_OUTPUT"
+
       - name: Typecheck, build production bundle, and verify no confidential data
         env:
           NODE_ENV: production
+          VITE_RELEASES_REPO: ${{ steps.build_meta.outputs.target_repo }}
+          VITE_APP_RELEASE_TAG: ${{ steps.build_meta.outputs.tag_name }}
+          VITE_APP_BUILD_NUMBER: ${{ github.run_number }}
         run: |
           npm run lint
           npm run build
@@ -95,6 +121,8 @@ jobs:
           '
 
       - name: Initialize Capacitor Android project
+        env:
+          APK_VERSION_NAME: ${{ steps.build_meta.outputs.version_name }}
         run: |
           npm install --no-save --legacy-peer-deps @capacitor/core@^7.0.0 @capacitor/cli@^7.0.0 @capacitor/android@^7.0.0
           if [ ! -d android ]; then
@@ -132,7 +160,7 @@ jobs:
             const nextVersionCode = 10 + (Number.isFinite(runNum) ? runNum : 1);
             const refName = process.env.GITHUB_REF_NAME || "";
             const tagVer = refName.startsWith("v") ? refName.slice(1) : "";
-            const nextVersionName = tagVer || `1.0.${Number.isFinite(runNum) ? runNum : 1}`;
+            const nextVersionName = process.env.APK_VERSION_NAME || tagVer || `1.0.${Number.isFinite(runNum) ? runNum : 1}`;
             appText = appText
               .replace(/versionCode\s+\d+/, `versionCode ${nextVersionCode}`)
               .replace(/versionName\s+"[^"]+"/, `versionName "${nextVersionName}"`);
@@ -1055,15 +1083,10 @@ jobs:
       - name: Prepare release metadata
         id: release_meta
         env:
-          RELEASES_REPO_OVERRIDE: ${{ vars.RELEASES_REPO }}
           RELEASE_PUSH_TOKEN_VAL: ${{ secrets.RELEASE_PUSH_TOKEN }}
         run: |
-          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
-            TAG_NAME="${GITHUB_REF_NAME}"
-          else
-            TAG_NAME="v1.0.${GITHUB_RUN_NUMBER}"
-          fi
-          TARGET_REPO="${RELEASES_REPO_OVERRIDE:-${GITHUB_REPOSITORY_OWNER}/SongPoint-Releases}"
+          TAG_NAME="${{ steps.build_meta.outputs.tag_name }}"
+          TARGET_REPO="${{ steps.build_meta.outputs.target_repo }}"
           CHECKSUM=$(cut -d' ' -f1 SongPoint-release.apk.sha256)
           if [ -n "$RELEASE_PUSH_TOKEN_VAL" ]; then
             HAS_TOKEN="true"

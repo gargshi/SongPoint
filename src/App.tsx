@@ -11,6 +11,16 @@ import { SettingsModal } from './components/SettingsModal';
 import { SidebarNav } from './components/SidebarNav';
 import { SmartPlaylistModal } from './components/SmartPlaylistModal';
 import { TrackEditorModal } from './components/TrackEditorModal';
+import { UpdatePromptModal } from './components/UpdatePromptModal';
+import {
+  checkForGitHubAppUpdate,
+  getConfiguredReleasesRepo,
+  getCurrentAppReleaseTag,
+  isUpdateTagDismissed,
+  setDismissedUpdateTag,
+  UpdateCheckResult,
+  UpdateCheckStatus,
+} from './lib/appUpdates';
 import {
   fetchBestArtistPhotoDataUrl,
   isLookupEligibleArtist,
@@ -189,6 +199,9 @@ export default function App() {
   const [importProgressText, setImportProgressText] = useState<string | null>(null);
   const [isDraggingFiles, setIsDraggingFiles] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [updateStatus, setUpdateStatus] = useState<UpdateCheckStatus>('idle');
+  const [updateResult, setUpdateResult] = useState<UpdateCheckResult | null>(null);
+  const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
 
   const libraryBackHandlerRef = useRef<(() => boolean) | null>(null);
   const handleHardwareBackRef = useRef<() => boolean>(() => false);
@@ -209,10 +222,48 @@ export default function App() {
   const artistPhotosRef = useRef<Record<string, string>>(artistPhotos);
   artistPhotosRef.current = artistPhotos;
   const manualArtistKeysRef = useRef<Set<string>>(new Set());
+  const hasCheckedUpdatesOnStartupRef = useRef(false);
 
   const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
   }, []);
+
+  const handleCheckForUpdates = useCallback(
+    async (options?: { silent?: boolean }) => {
+      const silent = Boolean(options?.silent);
+      setUpdateStatus('checking');
+      const res = await checkForGitHubAppUpdate();
+      setUpdateResult(res);
+      setUpdateStatus(res.status);
+
+      if (res.status === 'update-available' && res.release) {
+        if (silent) {
+          if (!isUpdateTagDismissed(res.release.tagName)) {
+            setIsUpdateModalOpen(true);
+          }
+        } else {
+          setDismissedUpdateTag(null);
+          setIsUpdateModalOpen(true);
+        }
+        return;
+      }
+
+      if (!silent) {
+        if (res.status === 'up-to-date') {
+          showToast(`You're on the latest release (${res.currentTag})`);
+        } else if (res.status === 'offline') {
+          showToast('Connect to the internet to check for updates');
+        } else if (res.status === 'no-releases') {
+          showToast('No published releases found on GitHub yet');
+        } else if (res.status === 'unconfigured') {
+          showToast('Update checks activate automatically in release APK builds');
+        } else if (res.status === 'error') {
+          showToast('Could not reach GitHub Releases');
+        }
+      }
+    },
+    [showToast]
+  );
 
   useEffect(() => {
     if (!toastMessage) return;
@@ -324,6 +375,19 @@ export default function App() {
     };
   }, [engine, refreshStorageStats]);
 
+  // Non-blocking startup check for new APK releases on GitHub (only when release repo is configured and online)
+  useEffect(() => {
+    if (!isHydrated || hasCheckedUpdatesOnStartupRef.current) return;
+    hasCheckedUpdatesOnStartupRef.current = true;
+    if (!getConfiguredReleasesRepo()) return;
+
+    const timer = window.setTimeout(() => {
+      void handleCheckForUpdates({ silent: true });
+    }, 2400);
+
+    return () => window.clearTimeout(timer);
+  }, [isHydrated, handleCheckForUpdates]);
+
   // Apply active font, UI scale, button color scheme, and playback speed whenever changed
   useEffect(() => {
     applyAppFont(settings.fontFamily);
@@ -424,6 +488,10 @@ export default function App() {
   }, []);
 
   handleHardwareBackRef.current = () => {
+    if (isUpdateModalOpen) {
+      setIsUpdateModalOpen(false);
+      return true;
+    }
     if (editingArtist !== null) {
       setEditingArtist(null);
       return true;
@@ -2540,6 +2608,10 @@ export default function App() {
                 updateSettings((prev) => ({ ...prev, preloadNextTrack: enabled }));
               }}
               onTogglePlay={() => void handleTogglePlay()}
+              updateStatus={updateStatus}
+              updateResult={updateResult}
+              onCheckForUpdates={() => void handleCheckForUpdates({ silent: false })}
+              onOpenUpdatePrompt={() => setIsUpdateModalOpen(true)}
               backHandlerRef={libraryBackHandlerRef}
             />
           )}
@@ -2803,6 +2875,20 @@ export default function App() {
         editingPlaylist={smartPlaylistModalState.editingPlaylist}
         onSave={handleSaveSmartPlaylist}
         onClose={() => setSmartPlaylistModalState({ open: false, editingPlaylist: null })}
+      />
+
+      {/* GitHub Release Update Prompt */}
+      <UpdatePromptModal
+        isOpen={isUpdateModalOpen}
+        currentTag={updateResult?.currentTag ?? getCurrentAppReleaseTag()}
+        release={updateResult?.release ?? null}
+        uiTheme={settings.uiTheme}
+        onDismissForSession={() => setIsUpdateModalOpen(false)}
+        onSkipVersion={(tag) => {
+          setDismissedUpdateTag(tag);
+          setIsUpdateModalOpen(false);
+          showToast(`Skipped ${tag} reminder`);
+        }}
       />
 
       {/* Drag & Drop Overlay */}
