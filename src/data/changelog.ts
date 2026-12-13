@@ -14,6 +14,20 @@ export interface ReleaseHighlightEntry {
  */
 export const RELEASE_HIGHLIGHTS: ReleaseHighlightEntry[] = [
   {
+    version: '1.2.1',
+    date: '2026-12-12',
+    title: 'Dedicated Songs Summary Row & Single-Line Action Bar',
+    summary:
+      'Reserved the top row of the Songs view strictly for song count and total playtime, and placed all playback, filter, view, and sort controls together on a single second row.',
+    userHighlights: [
+      'Songs Row 1 now displays only your track count and total playtime cleanly without button clutter.',
+      'Search, Play All, Shuffle, Filter, List/Deck toggle, and Sort all sit together on Row 2 using crisp icon buttons on phones and full text labels on larger screens.',
+    ],
+    techHighlights: [
+      'Consolidated Songs toolbar in LibraryViews into flex-nowrap responsive icon buttons (w-[34px] sm:w-auto) alongside compact select triggers to stay on one line down to 360px viewports.',
+    ],
+  },
+  {
     version: '1.2.0',
     date: '2026-12-12',
     title: 'SongPoint Identity, Compact Songs Bar & Categorized Settings',

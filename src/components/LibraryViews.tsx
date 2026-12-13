@@ -1232,65 +1232,160 @@ export const LibraryViews: React.FC<LibraryViewsProps> = ({
       {/* SONGS VIEW */}
       {view === 'songs' && (
         <section className="space-y-2">
-          {/* Compact Row 1: Summary + Search Toggle + Play All + Shuffle */}
-          <div className="flex items-center justify-between gap-2">
-            <div className="min-w-0">
-              {!isPivot && (
-                <h1 className="font-display text-xl sm:text-2xl font-bold text-zinc-900 dark:text-white tracking-tight leading-tight">
-                  My Music
-                </h1>
-              )}
-              <p className="text-xs text-zinc-500 dark:text-zinc-400 font-mono-nums truncate">
-                {filteredSongs.length} {filteredSongs.length === 1 ? 'song' : 'songs'} ·{' '}
-                {formatDuration(filteredSongs.reduce((s, t) => s + t.duration, 0))}
-              </p>
+          {/* Row 1: Reserved solely for song count & total playtime (plus title in Modern mode) */}
+          <div className="flex items-baseline justify-between gap-3">
+            {!isPivot && (
+              <h1 className="font-display text-xl sm:text-2xl font-bold text-zinc-900 dark:text-white tracking-tight leading-tight shrink-0">
+                My Music
+              </h1>
+            )}
+            <p className="text-xs text-zinc-500 dark:text-zinc-400 font-mono-nums truncate">
+              {filteredSongs.length} {filteredSongs.length === 1 ? 'song' : 'songs'} ·{' '}
+              {formatDuration(filteredSongs.reduce((s, t) => s + t.duration, 0))}
+            </p>
+          </div>
+
+          {/* Row 2: All controls on a single line (icon buttons on phones, full labels on wider screens) */}
+          <div className="flex items-center gap-1 sm:gap-1.5 min-w-0 flex-nowrap">
+            <button
+              type="button"
+              onClick={() => {
+                const hasQuery = activeSongsQuery.length > 0;
+                if (showSongsSearch && !hasQuery) {
+                  setShowSongsSearch(false);
+                } else {
+                  setShowSongsSearch(true);
+                }
+              }}
+              aria-expanded={showSongsSearch || activeSongsQuery.length > 0}
+              aria-label="Toggle song search"
+              title="Search songs"
+              className={`${isPivot ? 'inline-flex' : 'inline-flex lg:hidden'} min-h-[36px] w-[34px] sm:w-[36px] shrink-0 items-center justify-center border transition-colors ${
+                isPivot ? 'rounded-none' : 'rounded-xl'
+              } ${
+                showSongsSearch || activeSongsQuery.length > 0
+                  ? 'bg-[var(--accent-tint)] border-[var(--accent-border)] text-[var(--accent-primary)]'
+                  : 'bg-zinc-100 dark:bg-white/[0.06] border-zinc-200 dark:border-white/15 text-zinc-700 dark:text-zinc-200 hover:text-zinc-900 dark:hover:text-white'
+              }`}
+            >
+              <Search className="w-3.5 h-3.5" />
+            </button>
+
+            <button
+              type="button"
+              disabled={filteredSongs.length === 0}
+              onClick={() => onPlayTrackList(filteredSongs, 0)}
+              aria-label="Play all songs"
+              title="Play All"
+              className={`min-h-[36px] w-[34px] sm:w-auto sm:px-3 shrink-0 disabled:opacity-40 bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-[var(--accent-contrast)] text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
+                isPivot ? 'rounded-none' : 'rounded-xl'
+              }`}
+            >
+              <Play className="w-3.5 h-3.5 fill-current" />
+              <span className="hidden sm:inline">Play All</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={filteredSongs.length === 0}
+              onClick={() => onShuffleTrackList(filteredSongs)}
+              aria-label="Shuffle songs"
+              title="Shuffle"
+              className={`min-h-[36px] w-[34px] sm:w-auto sm:px-3 shrink-0 bg-zinc-200/80 dark:bg-white/[0.06] hover:bg-zinc-300/80 dark:hover:bg-white/[0.1] disabled:opacity-40 text-zinc-800 dark:text-zinc-100 text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
+                isPivot ? 'rounded-none border border-zinc-300 dark:border-white/20' : 'rounded-xl'
+              }`}
+            >
+              <Shuffle className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Shuffle</span>
+            </button>
+
+            {!isPivot && (
+              <button
+                type="button"
+                onClick={() => onSelectView('artists')}
+                className="lg:hidden min-h-[36px] w-[34px] sm:w-auto sm:px-2.5 shrink-0 rounded-xl bg-white dark:bg-[#111318] border border-zinc-200 dark:border-white/[0.07] text-xs font-medium text-zinc-700 dark:text-zinc-300 inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+                aria-label="View artists"
+                title="Artists"
+              >
+                <Mic2 className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+                <span className="hidden sm:inline">Artists</span>
+              </button>
+            )}
+
+            {/* Filter Select */}
+            <div
+              className={`relative inline-flex items-center border shrink-0 ${
+                isPivot
+                  ? 'rounded-none bg-zinc-50 dark:bg-[#0D0F14] border-zinc-200 dark:border-white/15'
+                  : 'rounded-xl bg-white dark:bg-[#111318] border-zinc-200 dark:border-white/[0.07]'
+              }`}
+            >
+              <select
+                aria-label="Filter songs"
+                value={songFilter}
+                onChange={(e) => setSongFilter(e.target.value as SongFilter)}
+                className="min-h-[36px] appearance-none pl-2 sm:pl-2.5 pr-5 sm:pr-6 bg-transparent text-xs font-semibold text-zinc-800 dark:text-zinc-100 focus:outline-none cursor-pointer"
+              >
+                <option value="all" className="bg-white dark:bg-[#111318]">All Songs</option>
+                <option value="favorites" className="bg-white dark:bg-[#111318]">Favorites</option>
+                <option value="lossless" className="bg-white dark:bg-[#111318]">Lossless</option>
+              </select>
+              <ChevronDown className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400 absolute right-1 sm:right-1.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             </div>
 
-            <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                onClick={() => {
-                  const hasQuery = activeSongsQuery.length > 0;
-                  if (showSongsSearch && !hasQuery) {
-                    setShowSongsSearch(false);
-                  } else {
-                    setShowSongsSearch(true);
-                  }
+            {/* 1-Tap List / Deck Toggle */}
+            <button
+              type="button"
+              onClick={() =>
+                onSelectSongsDisplayMode(songsDisplayMode === 'deck' ? 'list' : 'deck')
+              }
+              aria-label={`Switch songs view (currently ${songsDisplayMode === 'deck' ? 'Deck' : 'List'})`}
+              title={songsDisplayMode === 'deck' ? 'Switch to List view' : 'Switch to Deck view'}
+              className={`min-h-[36px] w-[34px] sm:w-auto sm:px-2.5 shrink-0 border text-xs font-medium inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors ${
+                isPivot
+                  ? 'rounded-none bg-zinc-50 dark:bg-[#0D0F14] border-zinc-200 dark:border-white/15 text-zinc-800 dark:text-zinc-100 hover:border-zinc-300 dark:hover:border-white/30'
+                  : 'rounded-xl bg-white dark:bg-[#111318] border-zinc-200 dark:border-white/[0.07] text-zinc-800 dark:text-zinc-100 hover:border-zinc-300 dark:hover:border-white/20'
+              }`}
+            >
+              {songsDisplayMode === 'deck' ? (
+                <Layers className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+              ) : (
+                <List className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+              )}
+              <span className="hidden sm:inline">{songsDisplayMode === 'deck' ? 'Deck' : 'List'}</span>
+            </button>
+
+            {/* Unified Sort Dropdown */}
+            <div
+              className={`relative flex-1 min-w-0 inline-flex items-center border overflow-hidden ${
+                isPivot
+                  ? 'rounded-none bg-zinc-50 dark:bg-[#0D0F14] border-zinc-200 dark:border-white/15'
+                  : 'rounded-xl bg-white dark:bg-[#111318] border-zinc-200 dark:border-white/[0.07]'
+              }`}
+            >
+              <ArrowUpDown className="w-3.5 h-3.5 text-[var(--accent-primary)] ml-2 shrink-0 pointer-events-none" />
+              <select
+                aria-label="Sort songs"
+                value={`${sortField}:${sortDir}`}
+                onChange={(e) => {
+                  const [field, dir] = e.target.value.split(':') as [SortField, SortDirection];
+                  setSortField(field);
+                  setSortDir(dir);
                 }}
-                aria-expanded={showSongsSearch || activeSongsQuery.length > 0}
-                aria-label="Toggle song search"
-                className={`${isPivot ? 'inline-flex' : 'inline-flex lg:hidden'} min-h-[36px] min-w-[36px] px-2.5 items-center justify-center border transition-colors ${
-                  isPivot ? 'rounded-none' : 'rounded-xl'
-                } ${
-                  showSongsSearch || activeSongsQuery.length > 0
-                    ? 'bg-[var(--accent-tint)] border-[var(--accent-border)] text-[var(--accent-primary)]'
-                    : 'bg-zinc-100 dark:bg-white/[0.06] border-zinc-200 dark:border-white/15 text-zinc-700 dark:text-zinc-200 hover:text-zinc-900 dark:hover:text-white'
-                }`}
+                className="min-h-[36px] w-full min-w-0 appearance-none pl-1 pr-5 sm:pr-6 bg-transparent text-xs font-medium text-zinc-800 dark:text-zinc-100 truncate focus:outline-none cursor-pointer"
               >
-                <Search className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                disabled={filteredSongs.length === 0}
-                onClick={() => onPlayTrackList(filteredSongs, 0)}
-                className={`min-h-[36px] px-3 disabled:opacity-40 bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-[var(--accent-contrast)] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
-                  isPivot ? 'rounded-none' : 'rounded-xl'
-                }`}
-              >
-                <Play className="w-3.5 h-3.5 fill-current" />
-                <span>Play All</span>
-              </button>
-              <button
-                type="button"
-                disabled={filteredSongs.length === 0}
-                onClick={() => onShuffleTrackList(filteredSongs)}
-                className={`min-h-[36px] px-2.5 sm:px-3 bg-zinc-200/80 dark:bg-white/[0.06] hover:bg-zinc-300/80 dark:hover:bg-white/[0.1] disabled:opacity-40 text-zinc-800 dark:text-zinc-100 text-xs font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
-                  isPivot ? 'rounded-none border border-zinc-300 dark:border-white/20' : 'rounded-xl'
-                }`}
-              >
-                <Shuffle className="w-3.5 h-3.5" />
-                <span>Shuffle</span>
-              </button>
+                <option value="addedAt:desc" className="bg-white dark:bg-[#111318]">Date Added (Newest)</option>
+                <option value="addedAt:asc" className="bg-white dark:bg-[#111318]">Date Added (Oldest)</option>
+                <option value="title:asc" className="bg-white dark:bg-[#111318]">Alphabetical (A–Z)</option>
+                <option value="title:desc" className="bg-white dark:bg-[#111318]">Alphabetical (Z–A)</option>
+                <option value="artist:asc" className="bg-white dark:bg-[#111318]">Artist (A–Z)</option>
+                <option value="artist:desc" className="bg-white dark:bg-[#111318]">Artist (Z–A)</option>
+                <option value="album:asc" className="bg-white dark:bg-[#111318]">Album (A–Z)</option>
+                <option value="duration:desc" className="bg-white dark:bg-[#111318]">Duration (Longest)</option>
+                <option value="duration:asc" className="bg-white dark:bg-[#111318]">Duration (Shortest)</option>
+                <option value="playCount:desc" className="bg-white dark:bg-[#111318]">Most Played</option>
+              </select>
+              <ChevronDown className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400 absolute right-1 sm:right-1.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             </div>
           </div>
 
@@ -1333,96 +1428,6 @@ export const LibraryViews: React.FC<LibraryViewsProps> = ({
               </button>
             </div>
           )}
-
-          {/* Compact Row 2: Filter + 1-Tap View Toggle + Sort on a Single Line */}
-          <div className="flex items-center gap-1.5 min-w-0">
-            {!isPivot && (
-              <button
-                type="button"
-                onClick={() => onSelectView('artists')}
-                className="lg:hidden min-h-[36px] px-2.5 rounded-xl bg-white dark:bg-[#111318] border border-zinc-200 dark:border-white/[0.07] text-xs font-medium text-zinc-700 dark:text-zinc-300 inline-flex items-center gap-1 whitespace-nowrap shrink-0"
-                aria-label="View artists"
-              >
-                <Mic2 className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
-                <span className="hidden min-[380px]:inline">Artists</span>
-              </button>
-            )}
-
-            {/* Filter Select */}
-            <div
-              className={`relative inline-flex items-center border shrink-0 ${
-                isPivot
-                  ? 'rounded-none bg-zinc-50 dark:bg-[#0D0F14] border-zinc-200 dark:border-white/15'
-                  : 'rounded-xl bg-white dark:bg-[#111318] border-zinc-200 dark:border-white/[0.07]'
-              }`}
-            >
-              <select
-                aria-label="Filter songs"
-                value={songFilter}
-                onChange={(e) => setSongFilter(e.target.value as SongFilter)}
-                className="min-h-[36px] appearance-none pl-2.5 pr-6 bg-transparent text-xs font-semibold text-zinc-800 dark:text-zinc-100 focus:outline-none cursor-pointer"
-              >
-                <option value="all" className="bg-white dark:bg-[#111318]">All Songs</option>
-                <option value="favorites" className="bg-white dark:bg-[#111318]">Favorites</option>
-                <option value="lossless" className="bg-white dark:bg-[#111318]">Lossless</option>
-              </select>
-              <ChevronDown className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400 absolute right-1.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            </div>
-
-            {/* 1-Tap List / Deck Toggle */}
-            <button
-              type="button"
-              onClick={() =>
-                onSelectSongsDisplayMode(songsDisplayMode === 'deck' ? 'list' : 'deck')
-              }
-              aria-label={`Switch songs view (currently ${songsDisplayMode === 'deck' ? 'Deck' : 'List'})`}
-              className={`min-h-[36px] px-2.5 border text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
-                isPivot
-                  ? 'rounded-none bg-zinc-50 dark:bg-[#0D0F14] border-zinc-200 dark:border-white/15 text-zinc-800 dark:text-zinc-100 hover:border-zinc-300 dark:hover:border-white/30'
-                  : 'rounded-xl bg-white dark:bg-[#111318] border-zinc-200 dark:border-white/[0.07] text-zinc-800 dark:text-zinc-100 hover:border-zinc-300 dark:hover:border-white/20'
-              }`}
-            >
-              {songsDisplayMode === 'deck' ? (
-                <Layers className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
-              ) : (
-                <List className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
-              )}
-              <span>{songsDisplayMode === 'deck' ? 'Deck' : 'List'}</span>
-            </button>
-
-            {/* Unified Sort Dropdown */}
-            <div
-              className={`relative flex-1 min-w-0 inline-flex items-center border overflow-hidden ${
-                isPivot
-                  ? 'rounded-none bg-zinc-50 dark:bg-[#0D0F14] border-zinc-200 dark:border-white/15'
-                  : 'rounded-xl bg-white dark:bg-[#111318] border-zinc-200 dark:border-white/[0.07]'
-              }`}
-            >
-              <ArrowUpDown className="w-3.5 h-3.5 text-[var(--accent-primary)] ml-2.5 shrink-0 pointer-events-none" />
-              <select
-                aria-label="Sort songs"
-                value={`${sortField}:${sortDir}`}
-                onChange={(e) => {
-                  const [field, dir] = e.target.value.split(':') as [SortField, SortDirection];
-                  setSortField(field);
-                  setSortDir(dir);
-                }}
-                className="min-h-[36px] w-full min-w-0 appearance-none pl-1.5 pr-6 bg-transparent text-xs font-medium text-zinc-800 dark:text-zinc-100 truncate focus:outline-none cursor-pointer"
-              >
-                <option value="addedAt:desc" className="bg-white dark:bg-[#111318]">Date Added (Newest)</option>
-                <option value="addedAt:asc" className="bg-white dark:bg-[#111318]">Date Added (Oldest)</option>
-                <option value="title:asc" className="bg-white dark:bg-[#111318]">Alphabetical (A–Z)</option>
-                <option value="title:desc" className="bg-white dark:bg-[#111318]">Alphabetical (Z–A)</option>
-                <option value="artist:asc" className="bg-white dark:bg-[#111318]">Artist (A–Z)</option>
-                <option value="artist:desc" className="bg-white dark:bg-[#111318]">Artist (Z–A)</option>
-                <option value="album:asc" className="bg-white dark:bg-[#111318]">Album (A–Z)</option>
-                <option value="duration:desc" className="bg-white dark:bg-[#111318]">Duration (Longest)</option>
-                <option value="duration:asc" className="bg-white dark:bg-[#111318]">Duration (Shortest)</option>
-                <option value="playCount:desc" className="bg-white dark:bg-[#111318]">Most Played</option>
-              </select>
-              <ChevronDown className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400 absolute right-1.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            </div>
-          </div>
 
           {/* Track List or Deck of Cards */}
           {filteredSongs.length === 0 ? (
