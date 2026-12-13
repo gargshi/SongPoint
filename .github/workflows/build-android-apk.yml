@@ -1056,6 +1056,7 @@ jobs:
         id: release_meta
         env:
           RELEASES_REPO_OVERRIDE: ${{ vars.RELEASES_REPO }}
+          RELEASE_PUSH_TOKEN_VAL: ${{ secrets.RELEASE_PUSH_TOKEN }}
         run: |
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             TAG_NAME="${GITHUB_REF_NAME}"
@@ -1064,9 +1065,15 @@ jobs:
           fi
           TARGET_REPO="${RELEASES_REPO_OVERRIDE:-${GITHUB_REPOSITORY_OWNER}/SongPoint-Releases}"
           CHECKSUM=$(cut -d' ' -f1 SongPoint-release.apk.sha256)
+          if [ -n "$RELEASE_PUSH_TOKEN_VAL" ]; then
+            HAS_TOKEN="true"
+          else
+            HAS_TOKEN="false"
+          fi
           echo "tag_name=$TAG_NAME" >> "$GITHUB_OUTPUT"
           echo "target_repo=$TARGET_REPO" >> "$GITHUB_OUTPUT"
           echo "sha256=$CHECKSUM" >> "$GITHUB_OUTPUT"
+          echo "has_release_token=$HAS_TOKEN" >> "$GITHUB_OUTPUT"
 
       - name: Upload Release APK artifact
         uses: actions/upload-artifact@v4
@@ -1078,7 +1085,7 @@ jobs:
           retention-days: 30
 
       - name: Publish APK to public Releases repository
-        if: secrets.RELEASE_PUSH_TOKEN != ''
+        if: steps.release_meta.outputs.has_release_token == 'true'
         uses: softprops/action-gh-release@v2
         with:
           repository: ${{ steps.release_meta.outputs.target_repo }}
@@ -1094,7 +1101,7 @@ jobs:
             SongPoint-release.apk.sha256
 
       - name: Publish GitHub Release on tag push (same repo fallback)
-        if: secrets.RELEASE_PUSH_TOKEN == '' && startsWith(github.ref, 'refs/tags/v')
+        if: steps.release_meta.outputs.has_release_token != 'true' && startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           files: |
