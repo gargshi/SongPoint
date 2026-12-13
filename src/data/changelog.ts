@@ -14,6 +14,20 @@ export interface ReleaseHighlightEntry {
  */
 export const RELEASE_HIGHLIGHTS: ReleaseHighlightEntry[] = [
   {
+    version: '1.2.4',
+    date: '2026-12-13',
+    title: 'Unified Two-Row Artists Header & Controls',
+    summary:
+      'Aligned the Artists screen layout with the Songs view so artist count sits cleanly on Row 1 and all search, view-mode, and photo controls sit together on Row 2.',
+    userHighlights: [
+      'Artists Row 1 now displays only your artist count cleanly (alongside the Artists title in Modern mode).',
+      'Search toggle, 1-tap Grid/List switcher, Fetch photos, and More photo actions now sit together on a single compact Row 2 across both Metro Pivot and SongPoint Modern.',
+    ],
+    techHighlights: [
+      'Unified Pivot and Modern Artists headers in LibraryViews with responsive icon/label Row 2 controls, expandable search bar (showArtistsSearch), and mobile search bar deduplication.',
+    ],
+  },
+  {
     version: '1.2.3',
     date: '2026-12-13',
     title: 'Lighter Bundle Size & Universal Device Copy',

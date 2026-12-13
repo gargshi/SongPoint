@@ -306,6 +306,8 @@ export const LibraryViews: React.FC<LibraryViewsProps> = ({
   const [infoStatusMsg, setInfoStatusMsg] = useState<string | null>(null);
   const [showSongsSearch, setShowSongsSearch] = useState(false);
   const songsSearchInputRef = useRef<HTMLInputElement | null>(null);
+  const [showArtistsSearch, setShowArtistsSearch] = useState(false);
+  const artistsSearchInputRef = useRef<HTMLInputElement | null>(null);
   const [expandedTechReleases, setExpandedTechReleases] = useState<Record<string, boolean>>(() => ({
     [RELEASE_HIGHLIGHTS[0]?.version ?? '1.2.0']: true,
   }));
@@ -317,6 +319,12 @@ export const LibraryViews: React.FC<LibraryViewsProps> = ({
       window.requestAnimationFrame(() => songsSearchInputRef.current?.focus());
     }
   }, [showSongsSearch]);
+
+  useEffect(() => {
+    if (showArtistsSearch) {
+      window.requestAnimationFrame(() => artistsSearchInputRef.current?.focus());
+    }
+  }, [showArtistsSearch]);
 
   useEffect(() => {
     if (activeView !== 'artists' || isFetchingArtistPhotos || selectedArtistName !== null) {
@@ -1780,7 +1788,7 @@ onFetchMetadata={() => onFetchTrackMetadata(trk)}
 
       {/* ARTISTS VIEW */}
       {view === 'artists' && (
-        <section className="space-y-5">
+        <section className={!isPreview && activeArtist ? 'space-y-5' : 'space-y-2'}>
           {!isPreview && activeArtist ? (
             (() => {
               const activeArtistPhoto = artistPhotos[normalizeArtistKey(activeArtist.name)];
@@ -1874,320 +1882,351 @@ onFetchMetadata={() => onFetchTrackMetadata(trk)}
                 </div>
               );
             })()
-          ) : isPivot ? (
-            <div className="space-y-4">
-              {renderPivotSectionSearch(
-                pivotArtistsSearch,
-                setPivotArtistsSearch,
-                'Search artists...',
-                'Search artists'
-              )}
-              {artists.length === 0 ? (
-                <div className="py-16 text-center border border-zinc-200 dark:border-white/15 bg-white dark:bg-black">
-                  <p className="text-sm font-medium text-zinc-700 dark:text-zinc-300">No artists match</p>
-                  {pivotArtistsSearch.trim().length > 0 && (
+          ) : (
+            <>
+              {/* Row 1: Reserved solely for artists count (plus title in Modern mode) */}
+              <div className="flex items-baseline justify-between gap-3">
+                {!isPivot && (
+                  <h1 className="font-display text-xl sm:text-2xl font-bold text-zinc-900 dark:text-white tracking-tight leading-tight shrink-0">
+                    Artists
+                  </h1>
+                )}
+                <p className="text-xs text-zinc-500 dark:text-zinc-400 font-mono-nums truncate">
+                  {isFetchingArtistPhotos && artistPhotoProgressText
+                    ? artistPhotoProgressText
+                    : `${artists.length} ${artists.length === 1 ? 'artist' : 'artists'}`}
+                </p>
+              </div>
+
+              {/* Row 2: All controls on a single line (icon buttons on phones, full labels on wider screens) */}
+              <div className="flex items-center gap-1 sm:gap-1.5 min-w-0 flex-nowrap">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const hasQuery = activeArtistsQuery.length > 0;
+                    if (showArtistsSearch && !hasQuery) {
+                      setShowArtistsSearch(false);
+                    } else {
+                      setShowArtistsSearch(true);
+                    }
+                  }}
+                  aria-expanded={showArtistsSearch || activeArtistsQuery.length > 0}
+                  aria-label="Toggle artist search"
+                  title="Search artists"
+                  className={`${isPivot ? 'inline-flex' : 'inline-flex lg:hidden'} min-h-[36px] w-[34px] sm:w-[36px] shrink-0 items-center justify-center border transition-colors ${
+                    isPivot ? 'rounded-none' : 'rounded-xl'
+                  } ${
+                    showArtistsSearch || activeArtistsQuery.length > 0
+                      ? 'bg-[var(--accent-tint)] border-[var(--accent-border)] text-[var(--accent-primary)]'
+                      : 'bg-zinc-100 dark:bg-white/[0.06] border-zinc-200 dark:border-white/15 text-zinc-700 dark:text-zinc-200 hover:text-zinc-900 dark:hover:text-white'
+                  }`}
+                >
+                  <Search className="w-3.5 h-3.5" />
+                </button>
+
+                {/* 1-Tap Grid / List Toggle */}
+                <button
+                  type="button"
+                  onClick={() =>
+                    onSelectArtistsDisplayMode(artistsDisplayMode === 'grid' ? 'list' : 'grid')
+                  }
+                  aria-label={`Switch artists view (currently ${artistsDisplayMode === 'grid' ? 'Grid' : 'List'})`}
+                  title={artistsDisplayMode === 'grid' ? 'Switch to List view' : 'Switch to Grid view'}
+                  className={`min-h-[36px] w-[34px] sm:w-auto sm:px-2.5 shrink-0 border text-xs font-medium inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors ${
+                    isPivot
+                      ? 'rounded-none bg-zinc-50 dark:bg-[#0D0F14] border-zinc-200 dark:border-white/15 text-zinc-800 dark:text-zinc-100 hover:border-zinc-300 dark:hover:border-white/30'
+                      : 'rounded-xl bg-white dark:bg-[#111318] border-zinc-200 dark:border-white/[0.07] text-zinc-800 dark:text-zinc-100 hover:border-zinc-300 dark:hover:border-white/20'
+                  }`}
+                >
+                  {artistsDisplayMode === 'grid' ? (
+                    <LayoutGrid className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+                  ) : (
+                    <List className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+                  )}
+                  <span className="hidden sm:inline">
+                    {artistsDisplayMode === 'grid' ? 'Grid' : 'List'}
+                  </span>
+                </button>
+
+                {artists.length > 0 &&
+                  (isFetchingArtistPhotos ? (
                     <button
                       type="button"
-                      onClick={() => setPivotArtistsSearch('')}
-                      className="mt-4 min-h-[38px] px-4 rounded-none bg-black/[0.05] dark:bg-white/[0.08] border border-zinc-300 dark:border-white/20 text-xs font-semibold text-zinc-900 dark:text-white"
+                      data-no-pivot-swipe="true"
+                      onClick={onCancelFetchArtistPhotos}
+                      aria-label="Stop fetching artist photos"
+                      title="Stop fetching artist photos"
+                      className={`ml-auto min-h-[36px] px-3 shrink-0 bg-black/[0.05] dark:bg-white/[0.08] border border-zinc-300 dark:border-white/20 text-xs font-semibold text-zinc-900 dark:text-white inline-flex items-center gap-1.5 whitespace-nowrap ${
+                        isPivot ? 'rounded-none' : 'rounded-xl'
+                      }`}
+                    >
+                      {isPivot ? (
+                        <Square className="w-3 h-3 fill-current text-[var(--accent-primary)]" />
+                      ) : (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--accent-primary)]" />
+                      )}
+                      <span>Stop</span>
+                    </button>
+                  ) : missingArtistPhotoCount > 0 || cachedArtistPhotoCount > 0 ? (
+                    <div
+                      ref={!isPreview ? artistPhotoMenuRef : undefined}
+                      data-no-pivot-swipe="true"
+                      className="relative ml-auto flex items-center gap-1 sm:gap-1.5 shrink-0"
+                    >
+                      {missingArtistPhotoCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => onFetchAllArtistPhotos(artists, false)}
+                          className={`min-h-[36px] px-2.5 sm:px-3 border text-xs font-semibold text-zinc-900 dark:text-white inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
+                            isPivot
+                              ? 'rounded-none bg-black/[0.04] dark:bg-white/[0.07] hover:bg-black/[0.08] dark:hover:bg-white/[0.12] border-zinc-300 dark:border-white/20'
+                              : 'rounded-xl bg-white dark:bg-[#111318] hover:bg-zinc-50 dark:hover:bg-[#161922] border-zinc-200 dark:border-white/[0.08]'
+                          }`}
+                        >
+                          <Sparkles className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+                          <span>{`Fetch (${missingArtistPhotoCount})`}</span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setArtistPhotoMenuOpen((open) => !open)}
+                        aria-label="More artist photo actions"
+                        aria-expanded={!isPreview && artistPhotoMenuOpen}
+                        aria-haspopup="menu"
+                        className={`min-h-[36px] w-[34px] sm:w-[36px] flex items-center justify-center border transition-colors ${
+                          isPivot
+                            ? 'rounded-none bg-zinc-50 dark:bg-[#0D0F14] border-zinc-200 dark:border-white/15 text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white hover:border-zinc-300 dark:hover:border-white/30'
+                            : 'rounded-xl bg-white dark:bg-[#111318] border-zinc-200 dark:border-white/[0.08] text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-50 dark:hover:bg-[#161922]'
+                        }`}
+                      >
+                        <MoreHorizontal className="w-4 h-4" />
+                      </button>
+                      {!isPreview && artistPhotoMenuOpen && (
+                        <div
+                          role="menu"
+                          aria-label="Artist photo options"
+                          className={`absolute right-0 top-full mt-1.5 z-30 w-56 shadow-xl ${
+                            isPivot
+                              ? 'rounded-none bg-white dark:bg-[#0D0F14] border border-zinc-300 dark:border-white/20 py-1'
+                              : 'rounded-xl bg-white dark:bg-[#111318] border border-zinc-200 dark:border-white/10 py-1.5'
+                          }`}
+                        >
+                          {missingArtistPhotoCount > 0 && (
+                            <button
+                              type="button"
+                              role="menuitem"
+                              onClick={() => {
+                                setArtistPhotoMenuOpen(false);
+                                onFetchAllArtistPhotos(artists, false);
+                              }}
+                              className="w-full min-h-[42px] px-3.5 py-2 text-left text-xs font-semibold text-zinc-900 dark:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] flex items-center gap-2.5 transition-colors"
+                            >
+                              <Sparkles className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
+                              <span>{`Fetch missing (${missingArtistPhotoCount})`}</span>
+                            </button>
+                          )}
+                          {cachedArtistPhotoCount > 0 && (
+                            <button
+                              type="button"
+                              role="menuitem"
+                              onClick={() => {
+                                setArtistPhotoMenuOpen(false);
+                                onFetchAllArtistPhotos(artists, true);
+                              }}
+                              className="w-full min-h-[42px] px-3.5 py-2 text-left text-xs font-semibold text-zinc-900 dark:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] flex items-center gap-2.5 transition-colors"
+                            >
+                              <RefreshCw className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
+                              <span>
+                                {missingArtistPhotoCount > 0
+                                  ? 'Re-verify all photos'
+                                  : 'Refresh all photos'}
+                              </span>
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  ) : null)}
+              </div>
+
+              {/* Expandable Compact Search Input */}
+              {(showArtistsSearch || activeArtistsQuery.length > 0) && (
+                <div
+                  className={`relative ${isPivot ? '' : 'lg:hidden'}`}
+                  data-no-pivot-swipe="true"
+                >
+                  <Search className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    ref={!isPreview ? artistsSearchInputRef : undefined}
+                    type="text"
+                    value={activeArtistsQuery}
+                    onChange={(e) =>
+                      isPivot ? setPivotArtistsSearch(e.target.value) : setSearchQuery(e.target.value)
+                    }
+                    placeholder="Search artists..."
+                    aria-label="Search artists"
+                    className={`w-full min-h-[38px] pl-9 pr-9 border text-xs sm:text-sm text-zinc-900 dark:text-white placeholder:text-zinc-500 focus:outline-none focus:border-[var(--accent-primary)] ${
+                      isPivot
+                        ? 'rounded-none bg-white dark:bg-black border-zinc-300 dark:border-white/25'
+                        : 'rounded-xl bg-white dark:bg-[#111318] border-zinc-200 dark:border-white/[0.08]'
+                    }`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (isPivot) {
+                        setPivotArtistsSearch('');
+                      } else {
+                        setSearchQuery('');
+                      }
+                      setShowArtistsSearch(false);
+                    }}
+                    aria-label="Close artist search"
+                    className="min-h-[34px] min-w-[34px] flex items-center justify-center absolute right-1 top-1/2 -translate-y-1/2 text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
+
+              {artists.length === 0 ? (
+                <div
+                  className={`py-16 text-center border ${
+                    isPivot
+                      ? 'rounded-none bg-white dark:bg-black border-zinc-200 dark:border-white/15'
+                      : 'rounded-2xl bg-white dark:bg-[#111318] border-zinc-200 dark:border-white/[0.06]'
+                  }`}
+                >
+                  <p className="text-sm font-medium text-zinc-700 dark:text-zinc-300">No artists match</p>
+                  {activeArtistsQuery.trim().length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (isPivot) {
+                          setPivotArtistsSearch('');
+                        } else {
+                          setSearchQuery('');
+                        }
+                        setShowArtistsSearch(false);
+                      }}
+                      className={`mt-4 min-h-[38px] px-4 bg-black/[0.05] dark:bg-white/[0.08] border border-zinc-300 dark:border-white/15 text-xs font-semibold text-zinc-900 dark:text-white ${
+                        isPivot ? 'rounded-none' : 'rounded-xl'
+                      }`}
                     >
                       Clear search
                     </button>
                   )}
                 </div>
-              ) : (
-                <div className="space-y-5">
-                {!isPreview && (
-                  <div className="flex items-center justify-between gap-2 pb-2 border-b border-zinc-200 dark:border-white/15">
-                    <p className="text-xs font-mono-nums text-zinc-500 dark:text-zinc-400 truncate">
-                      {isFetchingArtistPhotos && artistPhotoProgressText
-                        ? artistPhotoProgressText
-                        : `${artists.length} ${artists.length === 1 ? 'artist' : 'artists'}`}
-                    </p>
-                    {isFetchingArtistPhotos ? (
+              ) : isPivot ? (
+                <div className="space-y-5 pt-1">
+                  {pivotArtistGroups.map((group) => (
+                    <div
+                      key={group.letter}
+                      id={isPreview ? undefined : `pivot-group-artists-${group.letter}`}
+                      className="space-y-2.5 scroll-mt-32"
+                    >
                       <button
                         type="button"
-                        data-no-pivot-swipe="true"
-                        onClick={onCancelFetchArtistPhotos}
-                        className="min-h-[38px] px-3 rounded-none bg-black/[0.05] dark:bg-white/[0.08] border border-zinc-300 dark:border-white/20 text-xs font-semibold text-zinc-900 dark:text-white inline-flex items-center gap-2 whitespace-nowrap shrink-0"
+                        onClick={() => setPivotJumpOpen('artists')}
+                        className="w-11 h-11 bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-[var(--accent-contrast)] text-2xl font-light lowercase flex items-end justify-start pl-2 pb-1 rounded-none transition"
+                        aria-label={`Jump to artist letter from ${group.letter}`}
                       >
-                        <Square className="w-3 h-3 fill-current text-[var(--accent-primary)]" />
-                        <span>Stop</span>
+                        {group.letter}
                       </button>
-                    ) : (missingArtistPhotoCount > 0 || cachedArtistPhotoCount > 0) ? (
-                      <div
-                        ref={artistPhotoMenuRef}
-                        data-no-pivot-swipe="true"
-                        className="relative flex items-center gap-1.5 shrink-0"
-                      >
-                        {missingArtistPhotoCount > 0 && (
-                          <button
-                            type="button"
-                            onClick={() => onFetchAllArtistPhotos(artists, false)}
-                            className="min-h-[38px] px-3 rounded-none bg-black/[0.04] dark:bg-white/[0.07] hover:bg-black/[0.08] dark:hover:bg-white/[0.12] border border-zinc-300 dark:border-white/20 text-xs font-semibold text-zinc-900 dark:text-white inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
-                          >
-                            <Sparkles className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
-                            <span>{`Fetch (${missingArtistPhotoCount})`}</span>
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => setArtistPhotoMenuOpen((open) => !open)}
-                          aria-label="More artist photo actions"
-                          aria-expanded={artistPhotoMenuOpen}
-                          aria-haspopup="menu"
-                          className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-none text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors"
-                        >
-                          <MoreHorizontal className="w-4 h-4" />
-                        </button>
-                        {artistPhotoMenuOpen && (
-                          <div
-                            role="menu"
-                            aria-label="Artist photo options"
-                            className="absolute right-0 top-full mt-1.5 z-30 w-56 rounded-none bg-white dark:bg-[#0D0F14] border border-zinc-300 dark:border-white/20 shadow-xl py-1"
-                          >
-                            {missingArtistPhotoCount > 0 && (
+
+                      {artistsDisplayMode === 'grid' ? (
+                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5">
+                          {group.items.map((art) => {
+                            const containsActiveTrack = art.tracks.some((t) => t.id === currentTrackId);
+                            const artistKey = normalizeArtistKey(art.name);
+                            const customPhoto = artistPhotos[artistKey];
+                            return (
                               <button
+                                key={art.name}
                                 type="button"
-                                role="menuitem"
-                                onClick={() => {
-                                  setArtistPhotoMenuOpen(false);
-                                  onFetchAllArtistPhotos(artists, false);
-                                }}
-                                className="w-full min-h-[42px] px-3.5 py-2 text-left text-xs font-semibold text-zinc-900 dark:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] flex items-center gap-2.5 transition-colors"
+                                data-artist-item={!isPreview ? artistKey : undefined}
+                                onClick={() => handleSelectArtist(art.name)}
+                                className="text-left group"
                               >
-                                <Sparkles className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
-                                <span>{`Fetch missing (${missingArtistPhotoCount})`}</span>
-                              </button>
-                            )}
-                            {cachedArtistPhotoCount > 0 && (
-                              <button
-                                type="button"
-                                role="menuitem"
-                                onClick={() => {
-                                  setArtistPhotoMenuOpen(false);
-                                  onFetchAllArtistPhotos(artists, true);
-                                }}
-                                className="w-full min-h-[42px] px-3.5 py-2 text-left text-xs font-semibold text-zinc-900 dark:text-white hover:bg-black/[0.05] dark:hover:bg-white/[0.08] flex items-center gap-2.5 transition-colors"
-                              >
-                                <RefreshCw className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
-                                <span>
-                                  {missingArtistPhotoCount > 0
-                                    ? 'Re-verify all photos'
-                                    : 'Refresh all photos'}
-                                </span>
-                              </button>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    ) : null}
-                  </div>
-                )}
-
-                {pivotArtistGroups.map((group) => (
-                  <div
-                    key={group.letter}
-                    id={isPreview ? undefined : `pivot-group-artists-${group.letter}`}
-                    className="space-y-2.5 scroll-mt-32"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => setPivotJumpOpen('artists')}
-                      className="w-11 h-11 bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-[var(--accent-contrast)] text-2xl font-light lowercase flex items-end justify-start pl-2 pb-1 rounded-none transition"
-                      aria-label={`Jump to artist letter from ${group.letter}`}
-                    >
-                      {group.letter}
-                    </button>
-
-                    {artistsDisplayMode === 'grid' ? (
-                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5">
-                        {group.items.map((art) => {
-                          const containsActiveTrack = art.tracks.some((t) => t.id === currentTrackId);
-                          const artistKey = normalizeArtistKey(art.name);
-                          const customPhoto = artistPhotos[artistKey];
-                          return (
-                            <button
-                              key={art.name}
-                              type="button"
-                              data-artist-item={!isPreview ? artistKey : undefined}
-                              onClick={() => handleSelectArtist(art.name)}
-                              className="text-left group"
-                            >
-                              <div className="relative w-full aspect-square">
-                                <CoverArt
-                                  src={customPhoto || art.coverArt}
-                                  alt={art.name}
-                                  className="w-full h-full rounded-none"
-                                  imageClassName={customPhoto ? 'object-cover object-top' : 'object-cover'}
-                                  iconSize="w-9 h-9"
-                                />
-                                {containsActiveTrack && (
-                                  <span
-                                    aria-hidden="true"
-                                    className="absolute bottom-2 right-2 w-6 h-6 rounded-full border-2 border-white bg-black/80 flex items-center justify-center shadow"
-                                  >
-                                    <Play className="w-3 h-3 text-white fill-current ml-0.5" />
-                                  </span>
-                                )}
-                              </div>
-                              <p className="text-base font-normal leading-snug text-zinc-900 dark:text-white group-hover:text-[var(--accent-soft)] transition-colors truncate mt-2">
-                                {art.name}
-                              </p>
-                              <p className="text-xs text-zinc-500 dark:text-zinc-400 font-mono-nums truncate mt-0.5">
-                                {art.tracks.length} {art.tracks.length === 1 ? 'song' : 'songs'} · {art.albumCount}{' '}
-                                {art.albumCount === 1 ? 'album' : 'albums'}
-                              </p>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    ) : (
-                      <div className="space-y-3">
-                        {group.items.map((art) => {
-                          const containsActiveTrack = art.tracks.some((t) => t.id === currentTrackId);
-                          const artistKey = normalizeArtistKey(art.name);
-                          const customPhoto = artistPhotos[artistKey];
-                          return (
-                            <button
-                              key={art.name}
-                              type="button"
-                              data-artist-item={!isPreview ? artistKey : undefined}
-                              onClick={() => handleSelectArtist(art.name)}
-                              className="w-full flex items-center gap-4 py-1 text-left group"
-                            >
-                              <div className="relative w-14 h-14 shrink-0">
-                                <CoverArt
-                                  src={customPhoto || art.coverArt}
-                                  alt={art.name}
-                                  className="w-14 h-14 rounded-none"
-                                  imageClassName={customPhoto ? 'object-cover object-top' : 'object-cover'}
-                                  iconSize="w-6 h-6"
-                                />
-                                {containsActiveTrack && (
-                                  <span
-                                    aria-hidden="true"
-                                    className="absolute bottom-1 right-1 w-5 h-5 rounded-full border-2 border-white bg-black/80 flex items-center justify-center shadow"
-                                  >
-                                    <Play className="w-2.5 h-2.5 text-white fill-current ml-0.5" />
-                                  </span>
-                                )}
-                              </div>
-
-                              <div className="min-w-0 flex-1">
-                                <p className="text-xl font-normal leading-snug text-zinc-900 dark:text-white group-hover:text-[var(--accent-soft)] transition-colors truncate">
+                                <div className="relative w-full aspect-square">
+                                  <CoverArt
+                                    src={customPhoto || art.coverArt}
+                                    alt={art.name}
+                                    className="w-full h-full rounded-none"
+                                    imageClassName={customPhoto ? 'object-cover object-top' : 'object-cover'}
+                                    iconSize="w-9 h-9"
+                                  />
+                                  {containsActiveTrack && (
+                                    <span
+                                      aria-hidden="true"
+                                      className="absolute bottom-2 right-2 w-6 h-6 rounded-full border-2 border-white bg-black/80 flex items-center justify-center shadow"
+                                    >
+                                      <Play className="w-3 h-3 text-white fill-current ml-0.5" />
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="text-base font-normal leading-snug text-zinc-900 dark:text-white group-hover:text-[var(--accent-soft)] transition-colors truncate mt-2">
                                   {art.name}
                                 </p>
-                                <p className="text-sm text-zinc-500 dark:text-zinc-400 font-mono-nums truncate mt-0.5">
+                                <p className="text-xs text-zinc-500 dark:text-zinc-400 font-mono-nums truncate mt-0.5">
                                   {art.tracks.length} {art.tracks.length === 1 ? 'song' : 'songs'} · {art.albumCount}{' '}
                                   {art.albumCount === 1 ? 'album' : 'albums'}
                                 </p>
-                              </div>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                ))}
-                </div>
-              )}
-            </div>
-          ) : (
-            <>
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                  <h1 className="font-display text-2xl sm:text-3xl font-bold text-zinc-900 dark:text-white tracking-tight">
-                    Artists
-                  </h1>
-                  <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-1 font-mono-nums">
-                    {isFetchingArtistPhotos && artistPhotoProgressText
-                      ? artistPhotoProgressText
-                      : `${artists.length} ${artists.length === 1 ? 'artist' : 'artists'} in library`}
-                  </p>
-                </div>
-
-                {!isPreview && artists.length > 0 && (
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    {isFetchingArtistPhotos ? (
-                      <button
-                        type="button"
-                        onClick={onCancelFetchArtistPhotos}
-                        className="min-h-[40px] px-3.5 rounded-xl bg-black/[0.05] dark:bg-white/[0.07] border border-zinc-300 dark:border-white/10 text-xs font-semibold text-zinc-900 dark:text-white inline-flex items-center gap-2 whitespace-nowrap"
-                      >
-                        <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--accent-primary)]" />
-                        <span>Stop</span>
-                      </button>
-                    ) : (missingArtistPhotoCount > 0 || cachedArtistPhotoCount > 0) ? (
-                      <div ref={artistPhotoMenuRef} className="relative flex items-center gap-1.5">
-                        {missingArtistPhotoCount > 0 && (
-                          <button
-                            type="button"
-                            onClick={() => onFetchAllArtistPhotos(artists, false)}
-                            className="min-h-[40px] px-3.5 rounded-xl bg-white dark:bg-[#111318] hover:bg-zinc-50 dark:hover:bg-[#161922] border border-zinc-200 dark:border-white/[0.08] text-xs font-semibold text-zinc-900 dark:text-white inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
-                          >
-                            <Sparkles className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
-                            <span>{`Fetch (${missingArtistPhotoCount})`}</span>
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => setArtistPhotoMenuOpen((open) => !open)}
-                          aria-label="More artist photo actions"
-                          aria-expanded={artistPhotoMenuOpen}
-                          aria-haspopup="menu"
-                          className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl bg-white dark:bg-[#111318] hover:bg-zinc-50 dark:hover:bg-[#161922] border border-zinc-200 dark:border-white/[0.08] text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white transition-colors"
-                        >
-                          <MoreHorizontal className="w-4 h-4" />
-                        </button>
-                        {artistPhotoMenuOpen && (
-                          <div
-                            role="menu"
-                            aria-label="Artist photo options"
-                            className="absolute right-0 top-full mt-1.5 z-30 w-56 rounded-xl bg-white dark:bg-[#111318] border border-zinc-200 dark:border-white/10 shadow-xl py-1.5"
-                          >
-                            {missingArtistPhotoCount > 0 && (
-                              <button
-                                type="button"
-                                role="menuitem"
-                                onClick={() => {
-                                  setArtistPhotoMenuOpen(false);
-                                  onFetchAllArtistPhotos(artists, false);
-                                }}
-                                className="w-full min-h-[42px] px-3.5 py-2 text-left text-xs font-semibold text-zinc-900 dark:text-white hover:bg-black/[0.04] dark:hover:bg-white/[0.06] flex items-center gap-2.5 transition-colors"
-                              >
-                                <Sparkles className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
-                                <span>{`Fetch missing (${missingArtistPhotoCount})`}</span>
                               </button>
-                            )}
-                            {cachedArtistPhotoCount > 0 && (
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <div className="space-y-3">
+                          {group.items.map((art) => {
+                            const containsActiveTrack = art.tracks.some((t) => t.id === currentTrackId);
+                            const artistKey = normalizeArtistKey(art.name);
+                            const customPhoto = artistPhotos[artistKey];
+                            return (
                               <button
+                                key={art.name}
                                 type="button"
-                                role="menuitem"
-                                onClick={() => {
-                                  setArtistPhotoMenuOpen(false);
-                                  onFetchAllArtistPhotos(artists, true);
-                                }}
-                                className="w-full min-h-[42px] px-3.5 py-2 text-left text-xs font-semibold text-zinc-900 dark:text-white hover:bg-black/[0.04] dark:hover:bg-white/[0.06] flex items-center gap-2.5 transition-colors"
+                                data-artist-item={!isPreview ? artistKey : undefined}
+                                onClick={() => handleSelectArtist(art.name)}
+                                className="w-full flex items-center gap-4 py-1 text-left group"
                               >
-                                <RefreshCw className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
-                                <span>
-                                  {missingArtistPhotoCount > 0
-                                    ? 'Re-verify all photos'
-                                    : 'Refresh all photos'}
-                                </span>
-                              </button>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    ) : null}
-                  </div>
-                )}
-              </div>
+                                <div className="relative w-14 h-14 shrink-0">
+                                  <CoverArt
+                                    src={customPhoto || art.coverArt}
+                                    alt={art.name}
+                                    className="w-14 h-14 rounded-none"
+                                    imageClassName={customPhoto ? 'object-cover object-top' : 'object-cover'}
+                                    iconSize="w-6 h-6"
+                                  />
+                                  {containsActiveTrack && (
+                                    <span
+                                      aria-hidden="true"
+                                      className="absolute bottom-1 right-1 w-5 h-5 rounded-full border-2 border-white bg-black/80 flex items-center justify-center shadow"
+                                    >
+                                      <Play className="w-2.5 h-2.5 text-white fill-current ml-0.5" />
+                                    </span>
+                                  )}
+                                </div>
 
-              {artistsDisplayMode === 'grid' ? (
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-4">
+                                <div className="min-w-0 flex-1">
+                                  <p className="text-xl font-normal leading-snug text-zinc-900 dark:text-white group-hover:text-[var(--accent-soft)] transition-colors truncate">
+                                    {art.name}
+                                  </p>
+                                  <p className="text-sm text-zinc-500 dark:text-zinc-400 font-mono-nums truncate mt-0.5">
+                                    {art.tracks.length} {art.tracks.length === 1 ? 'song' : 'songs'} · {art.albumCount}{' '}
+                                    {art.albumCount === 1 ? 'album' : 'albums'}
+                                  </p>
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              ) : artistsDisplayMode === 'grid' ? (
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-4 pt-1">
                   {artists.map((art) => {
                     const artistKey = normalizeArtistKey(art.name);
                     const customPhoto = artistPhotos[artistKey];
@@ -2218,7 +2257,7 @@ onFetchMetadata={() => onFetchTrackMetadata(trk)}
                   })}
                 </div>
               ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-1">
                   {artists.map((art) => {
                     const artistKey = normalizeArtistKey(art.name);
                     const customPhoto = artistPhotos[artistKey];
@@ -4344,8 +4383,8 @@ onFetchMetadata={() => onFetchTrackMetadata(trk)}
             </div>
           </div>
 
-          {/* Mobile Search Bar (Songs view uses its inline compact toggle to preserve vertical space) */}
-          {activeView !== 'offline' && activeView !== 'settings' && activeView !== 'info' && activeView !== 'songs' && (
+          {/* Mobile Search Bar (Songs and Artists views use inline compact toggles to preserve vertical space) */}
+          {activeView !== 'offline' && activeView !== 'settings' && activeView !== 'info' && activeView !== 'songs' && activeView !== 'artists' && (
             <div className="relative lg:hidden">
               <Search className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
