@@ -4,6 +4,7 @@ import {
   ChevronDown,
   Clock,
   Cpu,
+  Download,
   Gauge,
   Info,
   Layers,
@@ -28,6 +29,11 @@ import {
   X,
   Zap,
 } from 'lucide-react';
+import {
+  getCurrentAppReleaseTag,
+  UpdateCheckResult,
+  UpdateCheckStatus,
+} from '../lib/appUpdates';
 import {
   BUTTON_COLOR_PRESETS,
   FONT_PRESETS,
@@ -86,6 +92,12 @@ interface SettingsModalProps {
   onToggleBackgroundPlaybackWakeLock: (enabled: boolean) => void;
   preloadNextTrack: boolean;
   onTogglePreloadNextTrack: (enabled: boolean) => void;
+  autoCheckUpdates: boolean;
+  onToggleAutoCheckUpdates: (enabled: boolean) => void;
+  updateStatus: UpdateCheckStatus;
+  updateResult: UpdateCheckResult | null;
+  onCheckForUpdates: () => void;
+  onOpenUpdatePrompt: () => void;
   onFetchMissingArtistPhotos: () => void;
   onReverifyArtistPhotos: () => void;
   onCancelFetchArtistPhotos: () => void;
@@ -133,6 +145,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onToggleBackgroundPlaybackWakeLock,
   preloadNextTrack,
   onTogglePreloadNextTrack,
+  autoCheckUpdates,
+  onToggleAutoCheckUpdates,
+  updateStatus,
+  updateResult,
+  onCheckForUpdates,
+  onOpenUpdatePrompt,
   onFetchMissingArtistPhotos,
   onReverifyArtistPhotos,
   onCancelFetchArtistPhotos,
@@ -999,6 +1017,123 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <p className="text-[11px] text-zinc-600 dark:text-zinc-300 leading-relaxed">
                 <strong className="font-semibold text-zinc-900 dark:text-white">Still stopping while locked?</strong> In phone Settings → Apps → SongPoint → Battery usage, choose <strong className="font-semibold text-zinc-900 dark:text-white">Unrestricted / Allow background activity</strong>.
               </p>
+            </div>
+          </div>
+        </section>
+
+        {/* 5. APP UPDATES */}
+        <section className="pt-4 border-t border-zinc-200 dark:border-white/[0.08] space-y-3">
+          <div className="flex items-center gap-2">
+            <Download className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
+            <h3 className="text-[11px] font-bold uppercase tracking-[0.14em] text-zinc-500 dark:text-zinc-400">
+              App Updates
+            </h3>
+          </div>
+
+          <div className="p-3.5 rounded-xl bg-zinc-100 dark:bg-[#0D0F14] border border-zinc-200 dark:border-white/[0.07] space-y-3">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-start gap-2.5 min-w-0">
+                <Download className="w-4 h-4 text-[var(--accent-primary)] mt-0.5 shrink-0" />
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-zinc-900 dark:text-white">
+                    Check for Updates on Startup
+                  </p>
+                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5 leading-relaxed">
+                    Automatically checks public GitHub Releases on launch when online so you can download newer APK builds directly.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={autoCheckUpdates}
+                onClick={() => onToggleAutoCheckUpdates(!autoCheckUpdates)}
+                className={`relative w-12 h-7 rounded-full transition-colors shrink-0 ${
+                  autoCheckUpdates ? 'bg-[var(--accent-primary)]' : 'bg-zinc-300 dark:bg-white/15'
+                }`}
+                aria-label="Toggle check for updates on startup"
+              >
+                <span
+                  className={`block w-5 h-5 rounded-full bg-white shadow transition-transform ${
+                    autoCheckUpdates ? 'translate-x-6' : 'translate-x-1'
+                  }`}
+                />
+              </button>
+            </div>
+
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2.5 border-t border-zinc-200/80 dark:border-white/[0.06]">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-zinc-900 dark:text-white">
+                  Installed Build{' '}
+                  <span className="font-mono-nums text-[var(--accent-soft)]">
+                    {getCurrentAppReleaseTag()}
+                  </span>
+                </p>
+                <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
+                  {updateStatus === 'checking'
+                    ? 'Checking GitHub Releases...'
+                    : updateStatus === 'update-available' && updateResult?.release
+                      ? `Update available: ${updateResult.release.tagName}`
+                      : updateStatus === 'up-to-date'
+                        ? `Up to date (${updateResult?.currentTag ?? getCurrentAppReleaseTag()})`
+                        : updateStatus === 'offline'
+                          ? 'Offline — connect to check for APK updates'
+                          : updateStatus === 'no-releases'
+                            ? 'No published releases found on GitHub yet'
+                            : updateStatus === 'unconfigured'
+                              ? 'Activates automatically in published release APKs'
+                              : updateStatus === 'error'
+                                ? `Check failed${updateResult?.errorMessage ? ` (${updateResult.errorMessage})` : ''}`
+                                : 'Tap to check for a newer release now'}
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                {updateStatus === 'update-available' && updateResult?.release ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        dismissAnimated();
+                        onOpenUpdatePrompt();
+                      }}
+                      className={`min-h-[38px] px-3.5 bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-[var(--accent-contrast)] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors ${
+                        uiTheme === 'pivot' ? 'rounded-none' : 'rounded-lg'
+                      }`}
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Update ({updateResult.release.tagName})</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={onCheckForUpdates}
+                      aria-label="Recheck for updates"
+                      title="Recheck for updates"
+                      className={`min-h-[38px] min-w-[38px] flex items-center justify-center bg-white dark:bg-[#12151C] border border-zinc-200 dark:border-white/[0.08] text-zinc-700 dark:text-zinc-200 hover:text-zinc-900 dark:hover:text-white transition-colors ${
+                        uiTheme === 'pivot' ? 'rounded-none' : 'rounded-lg'
+                      }`}
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" />
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={updateStatus === 'checking'}
+                    onClick={onCheckForUpdates}
+                    className={`min-h-[38px] px-3.5 bg-white dark:bg-[#12151C] hover:bg-zinc-50 dark:hover:bg-white/[0.08] disabled:opacity-60 border border-zinc-300 dark:border-white/15 text-xs font-semibold text-zinc-900 dark:text-white inline-flex items-center gap-1.5 whitespace-nowrap transition-colors ${
+                      uiTheme === 'pivot' ? 'rounded-none' : 'rounded-lg'
+                    }`}
+                  >
+                    <RefreshCw
+                      className={`w-3.5 h-3.5 text-[var(--accent-primary)] ${
+                        updateStatus === 'checking' ? 'animate-spin' : ''
+                      }`}
+                    />
+                    <span>{updateStatus === 'checking' ? 'Checking...' : 'Check for Updates'}</span>
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         </section>

@@ -375,18 +375,18 @@ export default function App() {
     };
   }, [engine, refreshStorageStats]);
 
-  // Non-blocking startup check for new APK releases on GitHub (only when release repo is configured and online)
+  // Non-blocking startup check for new APK releases on GitHub (when enabled, release repo configured, and online)
   useEffect(() => {
     if (!isHydrated || hasCheckedUpdatesOnStartupRef.current) return;
     hasCheckedUpdatesOnStartupRef.current = true;
-    if (!getConfiguredReleasesRepo()) return;
+    if (!settings.autoCheckUpdates || !getConfiguredReleasesRepo()) return;
 
     const timer = window.setTimeout(() => {
       void handleCheckForUpdates({ silent: true });
     }, 2400);
 
     return () => window.clearTimeout(timer);
-  }, [isHydrated, handleCheckForUpdates]);
+  }, [isHydrated, settings.autoCheckUpdates, handleCheckForUpdates]);
 
   // Apply active font, UI scale, button color scheme, and playback speed whenever changed
   useEffect(() => {
@@ -2607,6 +2607,10 @@ export default function App() {
                 if (!enabled) engine.clearPreloadedNext();
                 updateSettings((prev) => ({ ...prev, preloadNextTrack: enabled }));
               }}
+              autoCheckUpdates={settings.autoCheckUpdates}
+              onToggleAutoCheckUpdates={(enabled: boolean) =>
+                updateSettings((prev) => ({ ...prev, autoCheckUpdates: enabled }))
+              }
               onTogglePlay={() => void handleTogglePlay()}
               updateStatus={updateStatus}
               updateResult={updateResult}
@@ -2834,6 +2838,14 @@ export default function App() {
           if (!enabled) engine.clearPreloadedNext();
           updateSettings((prev) => ({ ...prev, preloadNextTrack: enabled }));
         }}
+        autoCheckUpdates={settings.autoCheckUpdates}
+        onToggleAutoCheckUpdates={(enabled: boolean) =>
+          updateSettings((prev) => ({ ...prev, autoCheckUpdates: enabled }))
+        }
+        updateStatus={updateStatus}
+        updateResult={updateResult}
+        onCheckForUpdates={() => void handleCheckForUpdates({ silent: false })}
+        onOpenUpdatePrompt={() => setIsUpdateModalOpen(true)}
         onFetchMissingArtistPhotos={() => void handleFetchAllArtistPhotos(allArtists, false)}
         onReverifyArtistPhotos={() => void handleFetchAllArtistPhotos(allArtists, true)}
         onCancelFetchArtistPhotos={handleCancelFetchArtistPhotos}

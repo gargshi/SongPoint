@@ -21,11 +21,11 @@ export const RELEASE_HIGHLIGHTS: ReleaseHighlightEntry[] = [
       'Added non-blocking startup and on-demand release checks against public GitHub Releases so APK builds detect newer versions and let you download directly.',
     userHighlights: [
       'Automatically checks for a newer APK release on startup when online and lets you choose to download from GitHub, defer until later, or skip a version.',
-      'Added a live GitHub Release Updates status card and Check for Updates button inside the Info screen.',
+      'Added a dedicated App Updates section in Settings and Quick Settings (plus status in Info) with a startup check toggle and manual Check for Updates button.',
     ],
     techHighlights: [
       'Embedded release tag and public releases repository slug at CI build time via VITE_APP_RELEASE_TAG and VITE_RELEASES_REPO with zero hardcoded credentials or owner identifiers in source.',
-      'Added multi-segment version comparison, HTTPS GitHub URL sanitization, SHA-256 verification display, and per-tag dismissal persistence in src/lib/appUpdates.ts.',
+      'Added multi-segment version comparison, HTTPS GitHub URL sanitization, SHA-256 verification display, and persisted autoCheckUpdates preference across Settings and Info.',
     ],
   },
   {

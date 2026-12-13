@@ -49,6 +49,7 @@ export const DEFAULT_SETTINGS: PersistedSettings = {
   pauseStandbyTimeoutMinutes: 0,
   backgroundPlaybackWakeLock: true,
   preloadNextTrack: true,
+  autoCheckUpdates: true,
   eq: DEFAULT_EQ,
   settingsVersion: 2,
 };
@@ -317,6 +318,10 @@ export async function loadSettings(): Promise<PersistedSettings> {
     typeof stored.preloadNextTrack === 'boolean'
       ? stored.preloadNextTrack
       : DEFAULT_SETTINGS.preloadNextTrack;
+  const autoCheckUpdates =
+    typeof stored.autoCheckUpdates === 'boolean'
+      ? stored.autoCheckUpdates
+      : DEFAULT_SETTINGS.autoCheckUpdates;
   const resolvedSettings: PersistedSettings = {
     ...DEFAULT_SETTINGS,
     ...stored,
@@ -334,6 +339,7 @@ export async function loadSettings(): Promise<PersistedSettings> {
     pauseStandbyTimeoutMinutes,
     backgroundPlaybackWakeLock,
     preloadNextTrack,
+    autoCheckUpdates,
     settingsVersion: 2,
     playbackRate:
       typeof stored.playbackRate === 'number' && Number.isFinite(stored.playbackRate)

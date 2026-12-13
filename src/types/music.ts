@@ -144,6 +144,7 @@ export interface PersistedSettings {
   pauseStandbyTimeoutMinutes: PauseStandbyTimeoutMinutes;
   backgroundPlaybackWakeLock: boolean;
   preloadNextTrack: boolean;
+  autoCheckUpdates: boolean;
   eq: EqSettings;
   lastTrackId?: string;
   settingsVersion?: number;
