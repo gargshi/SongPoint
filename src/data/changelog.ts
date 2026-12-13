@@ -14,6 +14,19 @@ export interface ReleaseHighlightEntry {
  */
 export const RELEASE_HIGHLIGHTS: ReleaseHighlightEntry[] = [
   {
+    version: '1.2.2',
+    date: '2026-12-13',
+    title: 'Project Documentation & Smart CI Build Filtering',
+    summary:
+      'Added a complete SongPoint README covering offline architecture, audio DSP, battery controls, and APK signing setup, while preventing documentation edits from triggering redundant Android builds.',
+    userHighlights: [
+      'Published a detailed SongPoint repository README covering supported hi-fi formats, dual themes, battery settings, and zero-cloud privacy guarantees.',
+    ],
+    techHighlights: [
+      'Added paths-ignore (**/*.md, LICENSE) to .github/workflows/build-android-apk.yml so markdown updates skip Android Gradle/APK CI runs.',
+    ],
+  },
+  {
     version: '1.2.1',
     date: '2026-12-12',
     title: 'Dedicated Songs Summary Row & Single-Line Action Bar',
