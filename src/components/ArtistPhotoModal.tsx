@@ -20,7 +20,7 @@ interface ArtistPhotoModalProps {
 export const ArtistPhotoModal: React.FC<ArtistPhotoModalProps> = ({
   artist,
   customPhoto,
-  uiTheme = 'groover',
+  uiTheme = 'pivot',
   onSave,
   onClose,
 }) => {

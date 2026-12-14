@@ -47,7 +47,7 @@ interface PlayerBarProps {
 }
 
 export const PlayerBar: React.FC<PlayerBarProps> = ({
-  uiTheme = 'groover',
+  uiTheme = 'pivot',
   currentTrack,
   isPlaying,
   duration,

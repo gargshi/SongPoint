@@ -3395,11 +3395,11 @@ onFetchMetadata={() => onFetchTrackMetadata(trk)}
                       isPivot ? 'rounded-none' : 'rounded-xl'
                     }`}
                   >
+                    <option value="pivot" className="bg-white dark:bg-[#111318]">
+                      Metro Pivot (Default) — Panoramic swipe headers &amp; A–Z tiles
+                    </option>
                     <option value="groover" className="bg-white dark:bg-[#111318]">
                       SongPoint Modern — Modern deck &amp; rounded cards
-                    </option>
-                    <option value="pivot" className="bg-white dark:bg-[#111318]">
-                      Metro Pivot — Panoramic swipe headers &amp; A–Z tiles
                     </option>
                   </select>
                   <ChevronDown className="w-4 h-4 text-zinc-500 dark:text-zinc-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />

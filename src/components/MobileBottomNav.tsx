@@ -29,7 +29,7 @@ const MOBILE_TABS: Array<{
 ];
 
 export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
-  uiTheme = 'groover',
+  uiTheme = 'pivot',
   activeView,
   onSelectView,
   currentTrack,

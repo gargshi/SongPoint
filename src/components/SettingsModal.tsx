@@ -492,11 +492,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 onChange={(e) => onSelectUiTheme(e.target.value as UiTheme)}
                 className="w-full min-h-[44px] appearance-none pl-3.5 pr-10 rounded-xl bg-zinc-100 dark:bg-[#0D0F14] border border-zinc-200 dark:border-white/[0.08] text-xs font-semibold text-zinc-900 dark:text-white focus:outline-none focus:border-[var(--accent-primary)] cursor-pointer"
               >
+                <option value="pivot" className="bg-white dark:bg-[#111318]">
+                  Metro Pivot (Default) — Swipe headers &amp; A–Z tiles
+                </option>
                 <option value="groover" className="bg-white dark:bg-[#111318]">
                   SongPoint Modern — Rounded cards &amp; bottom tabs
-                </option>
-                <option value="pivot" className="bg-white dark:bg-[#111318]">
-                  Metro Pivot — Swipe headers &amp; A–Z tiles
                 </option>
               </select>
               <ChevronDown className="w-4 h-4 text-zinc-500 dark:text-zinc-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />

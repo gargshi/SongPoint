@@ -44,7 +44,7 @@ const NAV_ITEMS: Array<{ id: LibraryView; label: string; icon: React.ComponentTy
 ];
 
 export const SidebarNav: React.FC<SidebarNavProps> = ({
-  uiTheme = 'groover',
+  uiTheme = 'pivot',
   activeView,
   onSelectView,
   tracks,

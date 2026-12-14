@@ -14,6 +14,19 @@ export interface ReleaseHighlightEntry {
  */
 export const RELEASE_HIGHLIGHTS: ReleaseHighlightEntry[] = [
   {
+    version: '1.2.7',
+    date: '2026-12-13',
+    title: 'Metro Pivot as Default Interface',
+    summary:
+      'Set Metro Pivot—with panoramic swipe headers, sharp flat geometry, and A–Z quick jump tiles—as the default interface theme across fresh installs and upgrades.',
+    userHighlights: [
+      'Metro Pivot is now the default SongPoint experience on launch, with SongPoint Modern remaining selectable anytime under Settings → UI & Library Layout.',
+    ],
+    techHighlights: [
+      'Updated DEFAULT_SETTINGS.uiTheme and component fallbacks to "pivot", and bumped settingsVersion to 3 in IndexedDB to smoothly migrate existing default profiles once.',
+    ],
+  },
+  {
     version: '1.2.6',
     date: '2026-12-13',
     title: 'Instant First-Launch Update Reflection',

@@ -36,7 +36,7 @@ export const DEFAULT_SETTINGS: PersistedSettings = {
   lockscreenWidget: true,
   songsDisplayMode: 'list',
   artistsDisplayMode: 'list',
-  uiTheme: 'groover',
+  uiTheme: 'pivot',
   colorMode: 'dark',
   buttonColorScheme: 'blue',
   swipeSpeed: 'elegant',
@@ -51,7 +51,7 @@ export const DEFAULT_SETTINGS: PersistedSettings = {
   preloadNextTrack: true,
   autoCheckUpdates: true,
   eq: DEFAULT_EQ,
-  settingsVersion: 2,
+  settingsVersion: 3,
 };
 
 function openDatabase(): Promise<IDBDatabase> {
@@ -304,12 +304,20 @@ export async function loadSettings(): Promise<PersistedSettings> {
       ? stored.hardwareAudioBypass
       : DEFAULT_SETTINGS.hardwareAudioBypass;
   const validStandbyTimeouts: PauseStandbyTimeoutMinutes[] = [0, 5, 15, 30];
+  const prevVersion = stored.settingsVersion ?? 0;
   const needsV2Migration = !stored.settingsVersion;
+  const needsV3Migration = prevVersion < 3;
   const rawStandbyTimeout = validStandbyTimeouts.includes(stored.pauseStandbyTimeoutMinutes)
     ? stored.pauseStandbyTimeoutMinutes
     : DEFAULT_SETTINGS.pauseStandbyTimeoutMinutes;
   const pauseStandbyTimeoutMinutes: PauseStandbyTimeoutMinutes =
     needsV2Migration && rawStandbyTimeout === 5 ? 0 : rawStandbyTimeout;
+  const uiTheme =
+    needsV3Migration && (!stored.uiTheme || stored.uiTheme === 'groover')
+      ? 'pivot'
+      : stored.uiTheme === 'pivot' || stored.uiTheme === 'groover'
+        ? stored.uiTheme
+        : DEFAULT_SETTINGS.uiTheme;
   const backgroundPlaybackWakeLock =
     typeof stored.backgroundPlaybackWakeLock === 'boolean'
       ? stored.backgroundPlaybackWakeLock
@@ -325,6 +333,7 @@ export async function loadSettings(): Promise<PersistedSettings> {
   const resolvedSettings: PersistedSettings = {
     ...DEFAULT_SETTINGS,
     ...stored,
+    uiTheme,
     artistsDisplayMode,
     shuffleRepeatPlayed,
     colorMode,
@@ -340,7 +349,7 @@ export async function loadSettings(): Promise<PersistedSettings> {
     backgroundPlaybackWakeLock,
     preloadNextTrack,
     autoCheckUpdates,
-    settingsVersion: 2,
+    settingsVersion: 3,
     playbackRate:
       typeof stored.playbackRate === 'number' && Number.isFinite(stored.playbackRate)
         ? Math.min(2, Math.max(0.5, stored.playbackRate))
@@ -358,7 +367,7 @@ export async function loadSettings(): Promise<PersistedSettings> {
       },
     },
   };
-  if (needsV2Migration) {
+  if (needsV2Migration || needsV3Migration) {
     void saveSettings(resolvedSettings).catch(() => {});
   }
   return resolvedSettings;
