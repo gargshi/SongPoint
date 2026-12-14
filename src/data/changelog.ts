@@ -14,6 +14,21 @@ export interface ReleaseHighlightEntry {
  */
 export const RELEASE_HIGHLIGHTS: ReleaseHighlightEntry[] = [
   {
+    version: '1.2.6',
+    date: '2026-12-13',
+    title: 'Instant First-Launch Update Reflection',
+    summary:
+      'Eliminated the one-launch delay after installing an updated APK or opening a home-screen PWA shortcut so new features appear immediately on first launch.',
+    userHighlights: [
+      'Installing an updated Android APK now reflects the latest interface and features right away on the first open without needing to close and reopen the app.',
+      'Installed web/PWA home-screen shortcuts automatically reload into newly activated updates instead of showing the previous cached screen first.',
+    ],
+    techHighlights: [
+      'Switched vite-plugin-pwa to manual registration (injectRegister: false) in src/main.tsx so native Capacitor builds unregister legacy Service Workers and delete Workbox caches rather than caching local APK assets.',
+      'Added navigator.serviceWorker controllerchange auto-reload for web PWA launches and versionCode-gated WebView clearCache(true) + legacy SW cleanup in MainActivity.java.',
+    ],
+  },
+  {
     version: '1.2.5',
     date: '2026-12-13',
     title: 'Startup Release Tracking & In-App APK Update Prompt',
