@@ -26,6 +26,7 @@ import {
   Monitor,
   Moon,
   MoreHorizontal,
+  MoreVertical,
   MoveHorizontal,
   Palette,
   Play,
@@ -82,7 +83,9 @@ import {
   PauseStandbyTimeoutMinutes,
   Playlist,
   SongFilter,
+  SongItemMenuMode,
   SongsDisplayMode,
+  SongTapAction,
   SortDirection,
   SortField,
   StorageEstimateInfo,
@@ -187,6 +190,10 @@ interface LibraryViewsProps {
   onSelectSongsDisplayMode: (mode: SongsDisplayMode) => void;
   artistsDisplayMode: ArtistsDisplayMode;
   onSelectArtistsDisplayMode: (mode: ArtistsDisplayMode) => void;
+  songItemMenuMode: SongItemMenuMode;
+  onSelectSongItemMenuMode: (mode: SongItemMenuMode) => void;
+  songTapAction: SongTapAction;
+  onSelectSongTapAction: (action: SongTapAction) => void;
   uiTheme: UiTheme;
   onSelectUiTheme: (theme: UiTheme) => void;
   colorMode: ColorMode;
@@ -276,6 +283,10 @@ export const LibraryViews: React.FC<LibraryViewsProps> = ({
   onSelectSongsDisplayMode,
   artistsDisplayMode,
   onSelectArtistsDisplayMode,
+  songItemMenuMode,
+  onSelectSongItemMenuMode,
+  songTapAction,
+  onSelectSongTapAction,
   uiTheme,
   onSelectUiTheme,
   colorMode,
@@ -330,6 +341,11 @@ export const LibraryViews: React.FC<LibraryViewsProps> = ({
   }));
   const [artistPhotoMenuOpen, setArtistPhotoMenuOpen] = useState(false);
   const artistPhotoMenuRef = useRef<HTMLDivElement | null>(null);
+  const [expandedTrackKey, setExpandedTrackKey] = useState<string | null>(null);
+
+  useEffect(() => {
+    setExpandedTrackKey(null);
+  }, [activeView, selectedAlbumKey, selectedArtistName, activePlaylistId, selectedSmartMix, songItemMenuMode]);
 
   useEffect(() => {
     if (showSongsSearch) {
@@ -1522,6 +1538,17 @@ export const LibraryViews: React.FC<LibraryViewsProps> = ({
                           isActive={trk.id === currentTrackId}
                           isPlaying={isPlaying}
                           isPivot
+                          menuMode={songItemMenuMode}
+                          tapAction={songTapAction}
+                          isExpanded={!isPreview && expandedTrackKey === `songs-${trk.id}`}
+                          onToggleExpand={
+                            isPreview
+                              ? undefined
+                              : () =>
+                                  setExpandedTrackKey((prev) =>
+                                    prev === `songs-${trk.id}` ? null : `songs-${trk.id}`
+                                  )
+                          }
                           playlists={playlists}
                           onPlay={() => onPlayTrackList(filteredSongs, flatIndex >= 0 ? flatIndex : 0)}
                           onPlayNext={() => onPlayNext(trk)}
@@ -1529,7 +1556,7 @@ export const LibraryViews: React.FC<LibraryViewsProps> = ({
                           onToggleFavorite={() => onToggleFavorite(trk.id)}
                           onAddToPlaylist={(plId) => onAddToPlaylist(plId, trk.id)}
                           onEdit={() => onEditTrack(trk)}
-onFetchMetadata={() => onFetchTrackMetadata(trk)}
+                          onFetchMetadata={() => onFetchTrackMetadata(trk)}
                           onDelete={() => onDeleteTrack(trk.id)}
                         />
                       );
@@ -1548,6 +1575,17 @@ onFetchMetadata={() => onFetchTrackMetadata(trk)}
                   isActive={trk.id === currentTrackId}
                   isPlaying={isPlaying}
                   isPivot
+                  menuMode={songItemMenuMode}
+                  tapAction={songTapAction}
+                  isExpanded={!isPreview && expandedTrackKey === `songs-${trk.id}`}
+                  onToggleExpand={
+                    isPreview
+                      ? undefined
+                      : () =>
+                          setExpandedTrackKey((prev) =>
+                            prev === `songs-${trk.id}` ? null : `songs-${trk.id}`
+                          )
+                  }
                   playlists={playlists}
                   onPlay={() => onPlayTrackList(filteredSongs, idx)}
                   onPlayNext={() => onPlayNext(trk)}
@@ -1555,7 +1593,7 @@ onFetchMetadata={() => onFetchTrackMetadata(trk)}
                   onToggleFavorite={() => onToggleFavorite(trk.id)}
                   onAddToPlaylist={(plId) => onAddToPlaylist(plId, trk.id)}
                   onEdit={() => onEditTrack(trk)}
-onFetchMetadata={() => onFetchTrackMetadata(trk)}
+                  onFetchMetadata={() => onFetchTrackMetadata(trk)}
                   onDelete={() => onDeleteTrack(trk.id)}
                 />
               ))}
@@ -1569,6 +1607,17 @@ onFetchMetadata={() => onFetchTrackMetadata(trk)}
                   index={idx}
                   isActive={trk.id === currentTrackId}
                   isPlaying={isPlaying}
+                  menuMode={songItemMenuMode}
+                  tapAction={songTapAction}
+                  isExpanded={!isPreview && expandedTrackKey === `songs-${trk.id}`}
+                  onToggleExpand={
+                    isPreview
+                      ? undefined
+                      : () =>
+                          setExpandedTrackKey((prev) =>
+                            prev === `songs-${trk.id}` ? null : `songs-${trk.id}`
+                          )
+                  }
                   playlists={playlists}
                   onPlay={() => onPlayTrackList(filteredSongs, idx)}
                   onPlayNext={() => onPlayNext(trk)}
@@ -1576,7 +1625,7 @@ onFetchMetadata={() => onFetchTrackMetadata(trk)}
                   onToggleFavorite={() => onToggleFavorite(trk.id)}
                   onAddToPlaylist={(plId) => onAddToPlaylist(plId, trk.id)}
                   onEdit={() => onEditTrack(trk)}
-onFetchMetadata={() => onFetchTrackMetadata(trk)}
+                  onFetchMetadata={() => onFetchTrackMetadata(trk)}
                   onDelete={() => onDeleteTrack(trk.id)}
                 />
               ))}
@@ -1668,6 +1717,16 @@ onFetchMetadata={() => onFetchTrackMetadata(trk)}
                     isActive={trk.id === currentTrackId}
                     isPlaying={isPlaying}
                     isPivot={isPivot}
+                    menuMode={songItemMenuMode}
+                    tapAction={songTapAction}
+                    isExpanded={expandedTrackKey === `album-${activeAlbum.key}-${trk.id}-${idx}`}
+                    onToggleExpand={() =>
+                      setExpandedTrackKey((prev) =>
+                        prev === `album-${activeAlbum.key}-${trk.id}-${idx}`
+                          ? null
+                          : `album-${activeAlbum.key}-${trk.id}-${idx}`
+                      )
+                    }
                     playlists={playlists}
                     onPlay={() => onPlayTrackList(activeAlbum.tracks, idx)}
                     onPlayNext={() => onPlayNext(trk)}
@@ -1675,7 +1734,7 @@ onFetchMetadata={() => onFetchTrackMetadata(trk)}
                     onToggleFavorite={() => onToggleFavorite(trk.id)}
                     onAddToPlaylist={(plId) => onAddToPlaylist(plId, trk.id)}
                     onEdit={() => onEditTrack(trk)}
-onFetchMetadata={() => onFetchTrackMetadata(trk)}
+                    onFetchMetadata={() => onFetchTrackMetadata(trk)}
                     onDelete={() => onDeleteTrack(trk.id)}
                   />
                 ))}
@@ -1884,6 +1943,16 @@ onFetchMetadata={() => onFetchTrackMetadata(trk)}
                         isActive={trk.id === currentTrackId}
                         isPlaying={isPlaying}
                         isPivot={isPivot}
+                        menuMode={songItemMenuMode}
+                        tapAction={songTapAction}
+                        isExpanded={expandedTrackKey === `artist-${activeArtist.name}-${trk.id}-${idx}`}
+                        onToggleExpand={() =>
+                          setExpandedTrackKey((prev) =>
+                            prev === `artist-${activeArtist.name}-${trk.id}-${idx}`
+                              ? null
+                              : `artist-${activeArtist.name}-${trk.id}-${idx}`
+                          )
+                        }
                         playlists={playlists}
                         onPlay={() => onPlayTrackList(activeArtist.tracks, idx)}
                         onPlayNext={() => onPlayNext(trk)}
@@ -2453,6 +2522,16 @@ onFetchMetadata={() => onFetchTrackMetadata(trk)}
                           isActive={trk.id === currentTrackId}
                           isPlaying={isPlaying}
                           isPivot={isPivot}
+                          menuMode={songItemMenuMode}
+                          tapAction={songTapAction}
+                          isExpanded={expandedTrackKey === `pl-${activePlaylist.id}-${trk.id}-${idx}`}
+                          onToggleExpand={() =>
+                            setExpandedTrackKey((prev) =>
+                              prev === `pl-${activePlaylist.id}-${trk.id}-${idx}`
+                                ? null
+                                : `pl-${activePlaylist.id}-${trk.id}-${idx}`
+                            )
+                          }
                           playlists={playlists}
                           onPlay={() => onPlayTrackList(plTracks, idx)}
                           onPlayNext={() => onPlayNext(trk)}
@@ -2460,7 +2539,7 @@ onFetchMetadata={() => onFetchTrackMetadata(trk)}
                           onToggleFavorite={() => onToggleFavorite(trk.id)}
                           onAddToPlaylist={(plId) => onAddToPlaylist(plId, trk.id)}
                           onEdit={() => onEditTrack(trk)}
-onFetchMetadata={() => onFetchTrackMetadata(trk)}
+                          onFetchMetadata={() => onFetchTrackMetadata(trk)}
                           onDelete={() => onDeleteTrack(trk.id)}
                           removeFromPlaylistLabel={
                             activePlaylist.isSmart ? undefined : 'Remove from Playlist'
@@ -2535,6 +2614,16 @@ onFetchMetadata={() => onFetchTrackMetadata(trk)}
                     isActive={trk.id === currentTrackId}
                     isPlaying={isPlaying}
                     isPivot={isPivot}
+                    menuMode={songItemMenuMode}
+                    tapAction={songTapAction}
+                    isExpanded={expandedTrackKey === `mix-${selectedSmartMix}-${trk.id}-${idx}`}
+                    onToggleExpand={() =>
+                      setExpandedTrackKey((prev) =>
+                        prev === `mix-${selectedSmartMix}-${trk.id}-${idx}`
+                          ? null
+                          : `mix-${selectedSmartMix}-${trk.id}-${idx}`
+                      )
+                    }
                     playlists={playlists}
                     onPlay={() => onPlayTrackList(smartMixTracks, idx)}
                     onPlayNext={() => onPlayNext(trk)}
@@ -2542,7 +2631,7 @@ onFetchMetadata={() => onFetchTrackMetadata(trk)}
                     onToggleFavorite={() => onToggleFavorite(trk.id)}
                     onAddToPlaylist={(plId) => onAddToPlaylist(plId, trk.id)}
                     onEdit={() => onEditTrack(trk)}
-onFetchMetadata={() => onFetchTrackMetadata(trk)}
+                    onFetchMetadata={() => onFetchTrackMetadata(trk)}
                     onDelete={() => onDeleteTrack(trk.id)}
                   />
                 ))}
@@ -3487,6 +3576,127 @@ onFetchMetadata={() => onFetchTrackMetadata(trk)}
                     </option>
                   </select>
                   <ChevronDown className="w-4 h-4 text-zinc-500 dark:text-zinc-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                </div>
+              </div>
+
+              {/* Song Item Menu & Tap Behavior */}
+              <div
+                className={`p-5 border space-y-4 ${
+                  isPivot
+                    ? 'rounded-none bg-white dark:bg-black border-zinc-200 dark:border-white/15'
+                    : 'rounded-2xl bg-white dark:bg-[#111318] border-zinc-200 dark:border-white/[0.07]'
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div className="flex items-start gap-3 min-w-0">
+                    <ChevronDown className="w-5 h-5 text-[var(--accent-primary)] mt-0.5 shrink-0" />
+                    <div className="min-w-0">
+                      <h3 className="text-sm font-semibold text-zinc-900 dark:text-white">
+                        Song Item Menu
+                      </h3>
+                      <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
+                        {songItemMenuMode === 'accordion'
+                          ? 'Accordion (Default): Expands options inline below the song so nothing hides behind bottom bars'
+                          : '3-Dot Menu: Classic floating popup menu on each row'}
+                      </p>
+                    </div>
+                  </div>
+                  <div
+                    role="radiogroup"
+                    aria-label="Song item menu style"
+                    className={`inline-flex items-center p-1 border shrink-0 ${
+                      isPivot
+                        ? 'rounded-none bg-zinc-100 dark:bg-[#0D0F14] border-zinc-300 dark:border-white/20'
+                        : 'rounded-xl bg-zinc-100 dark:bg-[#0D0F14] border-zinc-200 dark:border-white/[0.08]'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={songItemMenuMode === 'accordion'}
+                      onClick={() => onSelectSongItemMenuMode('accordion')}
+                      className={`min-h-[40px] px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
+                        isPivot ? 'rounded-none' : 'rounded-lg'
+                      } ${
+                        songItemMenuMode === 'accordion'
+                          ? 'bg-[var(--accent-primary)] text-[var(--accent-contrast)]'
+                          : 'text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white'
+                      }`}
+                    >
+                      <ChevronDown className="w-3.5 h-3.5" />
+                      <span>Accordion</span>
+                    </button>
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={songItemMenuMode === 'menu'}
+                      onClick={() => onSelectSongItemMenuMode('menu')}
+                      className={`min-h-[40px] px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
+                        isPivot ? 'rounded-none' : 'rounded-lg'
+                      } ${
+                        songItemMenuMode === 'menu'
+                          ? 'bg-[var(--accent-primary)] text-[var(--accent-contrast)]'
+                          : 'text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white'
+                      }`}
+                    >
+                      <MoreVertical className="w-3.5 h-3.5" />
+                      <span>3-Dot Menu</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div
+                  className={`pt-4 border-t border-zinc-200 dark:border-white/[0.08] space-y-2.5 ${
+                    songItemMenuMode === 'menu' ? 'opacity-65' : ''
+                  }`}
+                >
+                  <div className="flex items-start gap-2.5">
+                    <Play className="w-4 h-4 text-[var(--accent-primary)] mt-0.5 shrink-0" />
+                    <div className="min-w-0">
+                      <h4 className="text-xs font-semibold text-zinc-900 dark:text-white">
+                        When Tapping a Song (Accordion)
+                      </h4>
+                      <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                        {songItemMenuMode === 'menu'
+                          ? 'Applies when Song Item Menu is set to Accordion.'
+                          : songTapAction === 'expand'
+                            ? 'Expand Only (Default): Tapping a song opens options without interrupting playback; tap cover art or Play to start.'
+                            : songTapAction === 'play-and-expand'
+                              ? 'Play & Expand: Tapping a song plays it and opens options; tap the chevron to toggle without restarting.'
+                              : 'Play Only: Tapping a song plays immediately; tap the right chevron to open options.'}
+                      </p>
+                    </div>
+                  </div>
+                  <div role="radiogroup" aria-label="On song tap behavior" className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    {(
+                      [
+                        { id: 'expand', label: 'Expand Only', sub: 'Cover art / Play starts audio' },
+                        { id: 'play-and-expand', label: 'Play & Expand', sub: 'Plays & opens options' },
+                        { id: 'play', label: 'Play Only', sub: 'Chevron opens options' },
+                      ] as const
+                    ).map((opt) => {
+                      const selected = songTapAction === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          role="radio"
+                          aria-checked={selected}
+                          onClick={() => onSelectSongTapAction(opt.id)}
+                          className={`min-h-[48px] px-3 py-2 text-left border transition-colors ${
+                            isPivot ? 'rounded-none' : 'rounded-xl'
+                          } ${
+                            selected
+                              ? 'bg-[var(--accent-tint)] border-[var(--accent-border)] text-zinc-900 dark:text-white'
+                              : 'bg-zinc-100 dark:bg-[#0D0F14] border-zinc-200 dark:border-white/[0.06] text-zinc-700 dark:text-zinc-300 hover:border-zinc-300 dark:hover:border-white/15'
+                          }`}
+                        >
+                          <p className="text-xs font-semibold">{opt.label}</p>
+                          <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">{opt.sub}</p>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
 

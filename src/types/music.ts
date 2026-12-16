@@ -106,6 +106,10 @@ export type SongsDisplayMode = 'list' | 'deck';
 
 export type ArtistsDisplayMode = 'list' | 'grid';
 
+export type SongItemMenuMode = 'accordion' | 'menu';
+
+export type SongTapAction = 'expand' | 'play-and-expand' | 'play';
+
 export type UiTheme = 'groover' | 'pivot';
 
 export type ColorMode = 'dark' | 'light' | 'system';
@@ -131,6 +135,8 @@ export interface PersistedSettings {
   lockscreenWidget: boolean;
   songsDisplayMode: SongsDisplayMode;
   artistsDisplayMode: ArtistsDisplayMode;
+  songItemMenuMode: SongItemMenuMode;
+  songTapAction: SongTapAction;
   uiTheme: UiTheme;
   colorMode: ColorMode;
   buttonColorScheme: ButtonColorScheme;

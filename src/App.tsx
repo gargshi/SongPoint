@@ -73,7 +73,9 @@ import {
   Playlist,
   RepeatMode,
   SmartPlaylistRules,
+  SongItemMenuMode,
   SongsDisplayMode,
+  SongTapAction,
   StorageEstimateInfo,
   SwipeSpeedOption,
   Track,
@@ -2559,6 +2561,14 @@ export default function App() {
               onSelectArtistsDisplayMode={(mode: ArtistsDisplayMode) =>
                 updateSettings((prev) => ({ ...prev, artistsDisplayMode: mode }))
               }
+              songItemMenuMode={settings.songItemMenuMode}
+              onSelectSongItemMenuMode={(mode: SongItemMenuMode) =>
+                updateSettings((prev) => ({ ...prev, songItemMenuMode: mode }))
+              }
+              songTapAction={settings.songTapAction}
+              onSelectSongTapAction={(action: SongTapAction) =>
+                updateSettings((prev) => ({ ...prev, songTapAction: action }))
+              }
               uiTheme={settings.uiTheme}
               onSelectUiTheme={(uiTheme: UiTheme) =>
                 updateSettings((prev) => ({ ...prev, uiTheme }))
@@ -2767,6 +2777,8 @@ export default function App() {
         shuffleRepeatPlayed={settings.shuffleRepeatPlayed}
         songsDisplayMode={settings.songsDisplayMode}
         artistsDisplayMode={settings.artistsDisplayMode}
+        songItemMenuMode={settings.songItemMenuMode}
+        songTapAction={settings.songTapAction}
         uiTheme={settings.uiTheme}
         colorMode={settings.colorMode}
         buttonColorScheme={settings.buttonColorScheme}
@@ -2795,6 +2807,12 @@ export default function App() {
         }
         onSelectArtistsDisplayMode={(mode: ArtistsDisplayMode) =>
           updateSettings((prev) => ({ ...prev, artistsDisplayMode: mode }))
+        }
+        onSelectSongItemMenuMode={(mode: SongItemMenuMode) =>
+          updateSettings((prev) => ({ ...prev, songItemMenuMode: mode }))
+        }
+        onSelectSongTapAction={(action: SongTapAction) =>
+          updateSettings((prev) => ({ ...prev, songTapAction: action }))
         }
         onSelectUiTheme={(uiTheme: UiTheme) =>
           updateSettings((prev) => ({ ...prev, uiTheme }))

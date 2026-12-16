@@ -14,6 +14,22 @@ export interface ReleaseHighlightEntry {
  */
 export const RELEASE_HIGHLIGHTS: ReleaseHighlightEntry[] = [
   {
+    version: '1.2.8',
+    date: '2026-12-15',
+    title: 'Accordion Song Menu & Custom Song Tap Settings',
+    summary:
+      'Replaced the floating 3-dot track popup with an inline expanding accordion menu so song actions never clip behind the mini-player or bottom navigation bar, plus new Settings to customize tap behavior or revert to 3-dot menus.',
+    userHighlights: [
+      'Tapping a song row now expands an inline accordion drawer right beneath it with Play, Play Next, Add to Queue, Edit Info, Fetch Art, Playlist quick-adds, and Delete controls.',
+      'By default, tapping a song expands its options without interrupting your current track—tap the cover art or the accordion Play button anytime to start playback.',
+      'Added Song Item Menu (Accordion vs 3-Dot Menu) and When Tapping a Song (Expand Only, Play & Expand, or Play Only) under Settings → UI & Library Layout, alongside improved bottom clearance for 3-dot menus.',
+    ],
+    techHighlights: [
+      'Refactored TrackRow with controlled single-open accordion state in LibraryViews, bottom-viewport scrollIntoView clearance, [content-visibility:auto] bypass while expanded, and bottom-bar-aware positioning for the classic 3-dot portal fallback.',
+      'Persisted songItemMenuMode and songTapAction in IndexedDB settings (groover_offline_db) and mirrored controls across full Settings and Quick Settings.',
+    ],
+  },
+  {
     version: '1.2.7',
     date: '2026-12-13',
     title: 'Metro Pivot as Default Interface',

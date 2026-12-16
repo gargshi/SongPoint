@@ -1,4 +1,4 @@
-import { ArtistPhotoRecord, ArtistsDisplayMode, AutoScanInterval, ButtonColorScheme, ColorMode, EqSettings, PauseStandbyTimeoutMinutes, PersistedSettings, Playlist, StorageEstimateInfo, SwipeSpeedOption, Track } from '../types/music';
+import { ArtistPhotoRecord, ArtistsDisplayMode, AutoScanInterval, ButtonColorScheme, ColorMode, EqSettings, PauseStandbyTimeoutMinutes, PersistedSettings, Playlist, SongItemMenuMode, SongTapAction, StorageEstimateInfo, SwipeSpeedOption, Track } from '../types/music';
 
 const DB_NAME = 'groover_offline_db';
 const DB_VERSION = 3;
@@ -36,6 +36,8 @@ export const DEFAULT_SETTINGS: PersistedSettings = {
   lockscreenWidget: true,
   songsDisplayMode: 'list',
   artistsDisplayMode: 'list',
+  songItemMenuMode: 'accordion',
+  songTapAction: 'expand',
   uiTheme: 'pivot',
   colorMode: 'dark',
   buttonColorScheme: 'blue',
@@ -295,6 +297,12 @@ export async function loadSettings(): Promise<PersistedSettings> {
       : DEFAULT_SETTINGS.shuffleRepeatPlayed;
   const artistsDisplayMode: ArtistsDisplayMode =
     stored.artistsDisplayMode === 'grid' ? 'grid' : 'list';
+  const songItemMenuMode: SongItemMenuMode =
+    stored.songItemMenuMode === 'menu' ? 'menu' : DEFAULT_SETTINGS.songItemMenuMode;
+  const songTapAction: SongTapAction =
+    stored.songTapAction === 'play-and-expand' || stored.songTapAction === 'play' || stored.songTapAction === 'expand'
+      ? stored.songTapAction
+      : DEFAULT_SETTINGS.songTapAction;
   const reduceVisualEffects =
     typeof stored.reduceVisualEffects === 'boolean'
       ? stored.reduceVisualEffects
@@ -335,6 +343,8 @@ export async function loadSettings(): Promise<PersistedSettings> {
     ...stored,
     uiTheme,
     artistsDisplayMode,
+    songItemMenuMode,
+    songTapAction,
     shuffleRepeatPlayed,
     colorMode,
     buttonColorScheme,

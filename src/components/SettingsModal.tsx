@@ -14,8 +14,10 @@ import {
   Mic2,
   Monitor,
   Moon,
+  MoreVertical,
   MoveHorizontal,
   Palette,
+  Play,
   RefreshCw,
   RotateCcw,
   ShieldCheck,
@@ -46,7 +48,9 @@ import {
   ColorMode,
   FontOption,
   PauseStandbyTimeoutMinutes,
+  SongItemMenuMode,
   SongsDisplayMode,
+  SongTapAction,
   SwipeSpeedOption,
   UiScaleOption,
   UiTheme,
@@ -60,6 +64,8 @@ interface SettingsModalProps {
   shuffleRepeatPlayed: boolean;
   songsDisplayMode: SongsDisplayMode;
   artistsDisplayMode: ArtistsDisplayMode;
+  songItemMenuMode: SongItemMenuMode;
+  songTapAction: SongTapAction;
   uiTheme: UiTheme;
   colorMode: ColorMode;
   buttonColorScheme: ButtonColorScheme;
@@ -77,6 +83,8 @@ interface SettingsModalProps {
   onToggleShuffleRepeatPlayed: (enabled: boolean) => void;
   onSelectSongsDisplayMode: (mode: SongsDisplayMode) => void;
   onSelectArtistsDisplayMode: (mode: ArtistsDisplayMode) => void;
+  onSelectSongItemMenuMode: (mode: SongItemMenuMode) => void;
+  onSelectSongTapAction: (action: SongTapAction) => void;
   onSelectUiTheme: (theme: UiTheme) => void;
   onSelectColorMode: (mode: ColorMode) => void;
   onSelectButtonColorScheme: (scheme: ButtonColorScheme) => void;
@@ -113,6 +121,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   shuffleRepeatPlayed,
   songsDisplayMode,
   artistsDisplayMode,
+  songItemMenuMode,
+  songTapAction,
   uiTheme,
   colorMode,
   buttonColorScheme,
@@ -130,6 +140,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onToggleShuffleRepeatPlayed,
   onSelectSongsDisplayMode,
   onSelectArtistsDisplayMode,
+  onSelectSongItemMenuMode,
+  onSelectSongTapAction,
   onSelectUiTheme,
   onSelectColorMode,
   onSelectButtonColorScheme,
@@ -558,6 +570,114 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </option>
               </select>
               <ChevronDown className="w-4 h-4 text-zinc-500 dark:text-zinc-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            </div>
+          </div>
+
+          {/* Song Row Menu Style (Accordion vs 3-Dot Menu) */}
+          <div className="p-3.5 rounded-xl bg-zinc-100 dark:bg-[#0D0F14] border border-zinc-200 dark:border-white/[0.07] space-y-2.5">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-start gap-2.5 min-w-0">
+                <ChevronDown className="w-4 h-4 text-[var(--accent-primary)] mt-0.5 shrink-0" />
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-zinc-900 dark:text-white">Song Item Menu</p>
+                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
+                    {songItemMenuMode === 'accordion'
+                      ? 'Inline accordion drawer expands directly beneath the song'
+                      : 'Classic 3-dot floating popup menu'}
+                  </p>
+                </div>
+              </div>
+              <div
+                role="radiogroup"
+                aria-label="Song item menu style"
+                className={`inline-flex items-center p-1 border shrink-0 ${
+                  uiTheme === 'pivot'
+                    ? 'rounded-none bg-white dark:bg-black border-zinc-300 dark:border-white/20'
+                    : 'rounded-xl bg-white dark:bg-[#12151C] border-zinc-200 dark:border-white/[0.08]'
+                }`}
+              >
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={songItemMenuMode === 'accordion'}
+                  onClick={() => onSelectSongItemMenuMode('accordion')}
+                  className={`min-h-[36px] px-2.5 text-xs font-semibold inline-flex items-center gap-1 transition-colors ${
+                    uiTheme === 'pivot' ? 'rounded-none' : 'rounded-lg'
+                  } ${
+                    songItemMenuMode === 'accordion'
+                      ? 'bg-[var(--accent-primary)] text-[var(--accent-contrast)]'
+                      : 'text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white'
+                  }`}
+                >
+                  <ChevronDown className="w-3.5 h-3.5" />
+                  <span>Accordion</span>
+                </button>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={songItemMenuMode === 'menu'}
+                  onClick={() => onSelectSongItemMenuMode('menu')}
+                  className={`min-h-[36px] px-2.5 text-xs font-semibold inline-flex items-center gap-1 transition-colors ${
+                    uiTheme === 'pivot' ? 'rounded-none' : 'rounded-lg'
+                  } ${
+                    songItemMenuMode === 'menu'
+                      ? 'bg-[var(--accent-primary)] text-[var(--accent-contrast)]'
+                      : 'text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white'
+                  }`}
+                >
+                  <MoreVertical className="w-3.5 h-3.5" />
+                  <span>3-Dot</span>
+                </button>
+              </div>
+            </div>
+
+            <div className={`pt-2.5 border-t border-zinc-200/80 dark:border-white/[0.06] space-y-2 ${songItemMenuMode === 'menu' ? 'opacity-65' : ''}`}>
+              <div className="flex items-start gap-2">
+                <Play className="w-3.5 h-3.5 text-[var(--accent-primary)] mt-0.5 shrink-0" />
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-zinc-900 dark:text-white">
+                    When Tapping a Song (Accordion)
+                  </p>
+                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
+                    {songItemMenuMode === 'menu'
+                      ? 'Applies when Song Item Menu is set to Accordion.'
+                      : songTapAction === 'expand'
+                        ? 'Tapping song expands options; tap cover art or Play to start playback.'
+                        : songTapAction === 'play-and-expand'
+                          ? 'Tapping song plays it and expands options; chevron toggles options.'
+                          : 'Tapping song plays immediately; tap the chevron to expand options.'}
+                  </p>
+                </div>
+              </div>
+              <div role="radiogroup" aria-label="On song tap behavior" className="grid grid-cols-3 gap-1.5">
+                {(
+                  [
+                    { id: 'expand', label: 'Expand Only' },
+                    { id: 'play-and-expand', label: 'Play & Expand' },
+                    { id: 'play', label: 'Play Only' },
+                  ] as const
+                ).map((opt) => {
+                  const selected = songTapAction === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      onClick={() => onSelectSongTapAction(opt.id)}
+                      className={`min-h-[36px] px-2 py-1 text-[11px] font-semibold border transition-colors ${
+                        uiTheme === 'pivot' ? 'rounded-none' : 'rounded-lg'
+                      } ${
+                        selected
+                          ? 'bg-[var(--accent-tint)] border-[var(--accent-border)] text-zinc-900 dark:text-white'
+                          : 'bg-white dark:bg-[#12151C] border-zinc-200 dark:border-white/[0.06] text-zinc-700 dark:text-zinc-300 hover:border-zinc-300 dark:hover:border-white/15'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
 
