@@ -293,16 +293,19 @@ export const TrackRow: React.FC<TrackRowProps> = ({
           </div>
         </button>
 
-        {/* Desktop format & duration */}
-        <div className="hidden md:flex items-center gap-3 text-xs font-mono-nums text-zinc-500 shrink-0">
-          <span>{track.format}</span>
-          <span className="w-12 text-right text-zinc-500 dark:text-zinc-400">{formatDuration(track.duration)}</span>
-        </div>
+        {/* Desktop format & duration + Mobile duration (shown in 3-dot mode only) */}
+        {!isAccordionMode && (
+          <>
+            <div className="hidden md:flex items-center gap-3 text-xs font-mono-nums text-zinc-500 shrink-0">
+              <span>{track.format}</span>
+              <span className="w-12 text-right text-zinc-500 dark:text-zinc-400">{formatDuration(track.duration)}</span>
+            </div>
 
-        {/* Mobile duration */}
-        <span className="md:hidden text-xs font-mono-nums text-zinc-500 shrink-0">
-          {formatDuration(track.duration)}
-        </span>
+            <span className="md:hidden text-xs font-mono-nums text-zinc-500 shrink-0">
+              {formatDuration(track.duration)}
+            </span>
+          </>
+        )}
 
         {/* Quick actions */}
         <div className="flex items-center shrink-0">
@@ -506,7 +509,7 @@ export const TrackRow: React.FC<TrackRowProps> = ({
               {track.year ? ` · ${track.year}` : ''}
             </span>
             <span className="shrink-0">
-              {track.playCount} {track.playCount === 1 ? 'play' : 'plays'}
+              {formatDuration(track.duration)} · {track.playCount} {track.playCount === 1 ? 'play' : 'plays'}
             </span>
           </div>
 

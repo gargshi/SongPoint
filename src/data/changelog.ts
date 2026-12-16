@@ -20,7 +20,8 @@ export const RELEASE_HIGHLIGHTS: ReleaseHighlightEntry[] = [
     summary:
       'Replaced the floating 3-dot track popup with an inline expanding accordion menu so song actions never clip behind the mini-player or bottom navigation bar, plus new Settings to customize tap behavior or revert to 3-dot menus.',
     userHighlights: [
-      'Tapping a song row now expands an inline accordion drawer right beneath it with Play, Play Next, Add to Queue, Edit Info, Fetch Art, Playlist quick-adds, and Delete controls.',
+      'Tapping a song row now expands an inline accordion drawer right beneath it with track length, Play, Play Next, Add to Queue, Edit Info, Fetch Art, Playlist quick-adds, and Delete controls.',
+      'In Accordion mode, track duration is moved from the row header into the expanded drawer so song titles and artist names have extra room (classic 3-Dot mode still shows duration directly on each row).',
       'By default, tapping a song expands its options without interrupting your current track—tap the cover art or the accordion Play button anytime to start playback.',
       'Added Song Item Menu (Accordion vs 3-Dot Menu) and When Tapping a Song (Expand Only, Play & Expand, or Play Only) under Settings → UI & Library Layout, alongside improved bottom clearance for 3-dot menus.',
     ],
