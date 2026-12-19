@@ -1,6 +1,7 @@
 export interface NativeFolderInfo {
   folderName: string | null;
   uri: string | null;
+  canWrite?: boolean;
 }
 
 export interface NativeListedAudioFile {
@@ -22,6 +23,9 @@ interface FolderScannerPlugin {
     base64: string;
     mimeType?: string;
     name?: string;
+  }>;
+  writeAudioFile: (opts: { uri: string; base64: string }) => Promise<{
+    size: number;
   }>;
 }
 

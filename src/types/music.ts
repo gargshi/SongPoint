@@ -33,6 +33,7 @@ export interface Track {
   isSample?: boolean;
   importSource?: 'folder' | 'manual';
   sourceFolder?: string;
+  sourceUri?: string;
 }
 
 export interface TrackMetadataUpdate {

@@ -7,8 +7,10 @@ import {
   Heart,
   ListPlus,
   MoreVertical,
+  Pause,
   Play,
   PlusCircle,
+  RotateCcw,
   Sparkles,
   Trash2,
 } from 'lucide-react';
@@ -23,6 +25,8 @@ interface TrackRowProps {
   isPlaying: boolean;
   playlists: Playlist[];
   onPlay: () => void;
+  onTogglePlay?: () => void;
+  onRestart?: () => void;
   onPlayNext: () => void;
   onAddToQueue: () => void;
   onToggleFavorite: () => void;
@@ -52,6 +56,8 @@ export const TrackRow: React.FC<TrackRowProps> = ({
   isPlaying,
   playlists,
   onPlay,
+  onTogglePlay,
+  onRestart,
   onPlayNext,
   onAddToQueue,
   onToggleFavorite,
@@ -225,11 +231,21 @@ export const TrackRow: React.FC<TrackRowProps> = ({
           </button>
         )}
 
-        {/* Cover art button — always plays track immediately */}
+        {/* Cover art button — plays track, or toggles play/pause when active */}
         <button
           type="button"
-          onClick={onPlay}
-          aria-label={`Play ${track.title}`}
+          onClick={() => {
+            if (isActive && onTogglePlay) {
+              onTogglePlay();
+            } else {
+              onPlay();
+            }
+          }}
+          aria-label={
+            isActive && isPlaying
+              ? `Pause ${track.title}`
+              : `Play ${track.title}`
+          }
           className={`relative shrink-0 overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] ${
             isPivot ? 'rounded-none' : 'rounded-xl'
           }`}
@@ -253,7 +269,11 @@ export const TrackRow: React.FC<TrackRowProps> = ({
                   isPlaying ? 'opacity-100' : 'opacity-85'
                 }`}
               >
-                <Play className="w-3 h-3 fill-white text-white ml-0.5" />
+                {isPlaying ? (
+                  <Pause className="w-3 h-3 fill-white text-white" />
+                ) : (
+                  <Play className="w-3 h-3 fill-white text-white ml-0.5" />
+                )}
               </div>
             </div>
           ) : isAccordionMode && tapAction === 'expand' ? (
@@ -513,123 +533,180 @@ export const TrackRow: React.FC<TrackRowProps> = ({
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={onPlay}
-              className={`${accordionBtnClass} bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] border-[var(--accent-primary)] text-[var(--accent-contrast)] font-semibold`}
-            >
-              <Play className="w-3.5 h-3.5 fill-current" />
-              <span>{isActive && isPlaying ? 'Restart' : 'Play'}</span>
-            </button>
+          {/* Primary playback controls (Play / Pause alternating + Restart) */}
+          <div className="flex items-center gap-2">
+            {isActive ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (onTogglePlay) {
+                      onTogglePlay();
+                    } else {
+                      onPlay();
+                    }
+                  }}
+                  className={`${accordionBtnClass} flex-1 min-h-[42px] bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] border-[var(--accent-primary)] text-[var(--accent-contrast)] font-semibold`}
+                >
+                  {isPlaying ? (
+                    <>
+                      <Pause className="w-4 h-4 fill-current" />
+                      <span>Pause</span>
+                    </>
+                  ) : (
+                    <>
+                      <Play className="w-4 h-4 fill-current" />
+                      <span>Play</span>
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (onRestart) {
+                      onRestart();
+                    } else {
+                      onPlay();
+                    }
+                  }}
+                  className={`${accordionBtnClass} flex-1 min-h-[42px] bg-white dark:bg-[#12151C] hover:bg-zinc-100 dark:hover:bg-white/[0.08] border-zinc-200 dark:border-white/15 text-zinc-900 dark:text-white font-semibold`}
+                >
+                  <RotateCcw className="w-4 h-4 text-[var(--accent-primary)]" />
+                  <span>Restart</span>
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={onPlay}
+                className={`${accordionBtnClass} flex-1 min-h-[42px] bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] border-[var(--accent-primary)] text-[var(--accent-contrast)] font-semibold`}
+              >
+                <Play className="w-4 h-4 fill-current" />
+                <span>Play</span>
+              </button>
+            )}
+          </div>
 
+          {/* Stacked action menu below playback buttons */}
+          <div
+            role="menu"
+            aria-label={`More actions for ${track.title}`}
+            className={`border border-zinc-200/80 dark:border-white/[0.08] bg-white/80 dark:bg-[#0E1117]/80 divide-y divide-zinc-200/70 dark:divide-white/[0.06] overflow-hidden ${
+              isPivot ? 'rounded-none' : 'rounded-xl'
+            }`}
+          >
             <button
               type="button"
+              role="menuitem"
               onClick={() => {
                 closeAccordion();
                 onPlayNext();
               }}
-              className={`${accordionBtnClass} bg-white dark:bg-[#12151C] hover:bg-zinc-100 dark:hover:bg-white/[0.08] border-zinc-200 dark:border-white/15 text-zinc-800 dark:text-zinc-200`}
+              className="w-full min-h-[42px] px-3.5 text-left text-xs font-medium text-zinc-800 dark:text-zinc-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.06] flex items-center gap-3 transition-colors"
             >
-              <ListPlus className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
+              <ListPlus className="w-4 h-4 text-zinc-500 dark:text-zinc-400 shrink-0" />
               <span>Play Next</span>
             </button>
 
             <button
               type="button"
+              role="menuitem"
               onClick={() => {
                 closeAccordion();
                 onAddToQueue();
               }}
-              className={`${accordionBtnClass} bg-white dark:bg-[#12151C] hover:bg-zinc-100 dark:hover:bg-white/[0.08] border-zinc-200 dark:border-white/15 text-zinc-800 dark:text-zinc-200`}
+              className="w-full min-h-[42px] px-3.5 text-left text-xs font-medium text-zinc-800 dark:text-zinc-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.06] flex items-center gap-3 transition-colors"
             >
-              <PlusCircle className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
+              <PlusCircle className="w-4 h-4 text-zinc-500 dark:text-zinc-400 shrink-0" />
               <span>Add to Queue</span>
             </button>
 
             <button
               type="button"
+              role="menuitem"
               onClick={() => {
                 closeAccordion();
                 onEdit();
               }}
-              className={`${accordionBtnClass} bg-white dark:bg-[#12151C] hover:bg-zinc-100 dark:hover:bg-white/[0.08] border-zinc-200 dark:border-white/15 text-zinc-800 dark:text-zinc-200`}
+              className="w-full min-h-[42px] px-3.5 text-left text-xs font-medium text-zinc-800 dark:text-zinc-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.06] flex items-center gap-3 transition-colors"
             >
-              <Edit3 className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
-              <span>Edit Info</span>
+              <Edit3 className="w-4 h-4 text-zinc-500 dark:text-zinc-400 shrink-0" />
+              <span>Edit Track Info</span>
             </button>
 
             {onFetchMetadata && (
               <button
                 type="button"
+                role="menuitem"
                 onClick={() => {
                   closeAccordion();
                   onFetchMetadata();
                 }}
-                className={`${accordionBtnClass} bg-white dark:bg-[#12151C] hover:bg-zinc-100 dark:hover:bg-white/[0.08] border-zinc-200 dark:border-white/15 text-zinc-800 dark:text-zinc-200`}
+                className="w-full min-h-[42px] px-3.5 text-left text-xs font-medium text-zinc-800 dark:text-zinc-200 hover:bg-black/[0.04] dark:hover:bg-white/[0.06] flex items-center gap-3 transition-colors"
               >
-                <Sparkles className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
-                <span>Fetch Art</span>
+                <Sparkles className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
+                <span>Fetch Metadata &amp; Art</span>
               </button>
+            )}
+
+            {userPlaylists.length > 0 && (
+              <div className="bg-zinc-50/70 dark:bg-white/[0.02]">
+                <p className="px-3.5 pt-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                  Add to Playlist
+                </p>
+                <div className="divide-y divide-zinc-200/50 dark:divide-white/[0.04]">
+                  {userPlaylists.map((pl) => {
+                    const alreadyInPlaylist = pl.trackIds.includes(track.id);
+                    return (
+                      <button
+                        key={pl.id}
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          closeAccordion();
+                          onAddToPlaylist(pl.id);
+                        }}
+                        className="w-full min-h-[38px] px-3.5 text-left text-xs text-zinc-700 dark:text-zinc-300 hover:bg-black/[0.04] dark:hover:bg-white/[0.06] flex items-center justify-between gap-2 transition-colors"
+                      >
+                        <span className="truncate">{pl.name}</span>
+                        {alreadyInPlaylist && (
+                          <Check className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             )}
 
             {onRemoveFromPlaylist && removeFromPlaylistLabel && (
               <button
                 type="button"
+                role="menuitem"
                 onClick={() => {
                   closeAccordion();
                   onRemoveFromPlaylist();
                 }}
-                className={`${accordionBtnClass} bg-amber-500/10 hover:bg-amber-500/20 border-amber-500/30 text-amber-700 dark:text-amber-300`}
+                className="w-full min-h-[42px] px-3.5 text-left text-xs font-medium text-amber-700 dark:text-amber-300 hover:bg-amber-500/10 flex items-center gap-3 transition-colors"
               >
-                <Trash2 className="w-3.5 h-3.5" />
+                <Trash2 className="w-4 h-4 shrink-0" />
                 <span>{removeFromPlaylistLabel}</span>
               </button>
             )}
 
             <button
               type="button"
+              role="menuitem"
               onClick={() => {
                 closeAccordion();
                 onDelete();
               }}
-              className={`${accordionBtnClass} bg-rose-500/10 hover:bg-rose-500/20 border-rose-500/30 text-rose-600 dark:text-rose-400`}
+              className="w-full min-h-[42px] px-3.5 text-left text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 flex items-center gap-3 transition-colors"
             >
-              <Trash2 className="w-3.5 h-3.5" />
-              <span>Delete</span>
+              <Trash2 className="w-4 h-4 shrink-0" />
+              <span>Delete from Vault</span>
             </button>
           </div>
-
-          {userPlaylists.length > 0 && (
-            <div className="pt-2 border-t border-zinc-200/70 dark:border-white/[0.06] flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400 mr-1">
-                Add to Playlist:
-              </span>
-              {userPlaylists.map((pl) => {
-                const alreadyInPlaylist = pl.trackIds.includes(track.id);
-                return (
-                  <button
-                    key={pl.id}
-                    type="button"
-                    onClick={() => {
-                      closeAccordion();
-                      onAddToPlaylist(pl.id);
-                    }}
-                    className={`min-h-[32px] px-2.5 border text-[11px] font-medium inline-flex items-center gap-1 transition-colors max-w-[180px] truncate ${
-                      isPivot ? 'rounded-none' : 'rounded-lg'
-                    } ${
-                      alreadyInPlaylist
-                        ? 'bg-[var(--accent-tint)] border-[var(--accent-border)] text-zinc-900 dark:text-white'
-                        : 'bg-white dark:bg-[#12151C] hover:bg-zinc-100 dark:hover:bg-white/[0.08] border-zinc-200 dark:border-white/12 text-zinc-700 dark:text-zinc-300'
-                    }`}
-                  >
-                    {alreadyInPlaylist && <Check className="w-3 h-3 text-[var(--accent-primary)] shrink-0" />}
-                    <span className="truncate">{pl.name}</span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
         </div>
       )}
     </div>

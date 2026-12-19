@@ -1,6 +1,6 @@
 import { Track } from '../types/music';
 
-interface ParsedTags {
+export interface ParsedTags {
   title?: string;
   artist?: string;
   album?: string;
@@ -413,6 +413,18 @@ export async function parseAudioFileToTrack(file: File): Promise<{ track: Track;
   };
 
   return { track, blob: file };
+}
+
+export async function parseTagsFromBlob(blob: Blob): Promise<ParsedTags> {
+  const headSize = Math.min(blob.size, 8 * 1024 * 1024);
+  const headBuffer = await blob.slice(0, headSize).arrayBuffer();
+  const id3 = parseID3v2(headBuffer);
+  const flac = parseFlac(headBuffer);
+  return {
+    ...flac,
+    ...id3,
+    coverArt: id3.coverArt ?? flac.coverArt,
+  };
 }
 
 export async function resizeImageFileToDataUrl(file: Blob, maxDim = 600): Promise<string> {

@@ -14,6 +14,23 @@ export interface ReleaseHighlightEntry {
  */
 export const RELEASE_HIGHLIGHTS: ReleaseHighlightEntry[] = [
   {
+    version: '1.2.9',
+    date: '2026-12-18',
+    title: 'Write Tags to Music Files, Revert Editor & Accordion Playback Fix',
+    summary:
+      'Added direct MP3 and FLAC metadata/artwork writing back to music files, original-value hints with Revert to Original in Edit Track Info, and reorganized the song accordion with alternating Play/Pause, Restart, and a clean vertical action menu.',
+    userHighlights: [
+      'Save to File now embeds title, artist, album, album artist, genre, year, track number, and cover art directly into MP3 and FLAC files (and writes back to linked Android folder files once write access is granted, with a Download Tagged File option for manual/web imports).',
+      'Edit Track Info now compares fields against the music file’s original tags, displays "File original" hints under modified fields, and includes one-tap Revert to Original and Restore original art controls.',
+      'Fixed the song accordion so Play and Pause now properly alternate (alongside Restart and matching cover art icon), and placed Play Next, Add to Queue, Edit, Fetch Metadata, Playlists, and Delete in a stacked menu directly below the playback buttons.',
+    ],
+    techHighlights: [
+      'Added zero-dependency binary ID3v2.3 (UTF-16LE BOM + APIC, preserving unknown frames) and FLAC (VORBIS_COMMENT + METADATA_BLOCK_PICTURE, preserving STREAMINFO/other blocks) tag writer in src/lib/metadataWriter.ts.',
+      'Extended Android FolderScannerPlugin with FLAG_GRANT_WRITE_URI_PERMISSION, persisted sourceUri tracking on Track, canWrite status check, and safe base64-first writeAudioFile output stream handling.',
+      'Wired onTogglePlay and onRestart through LibraryViews to all TrackRow instances and exported parseTagsFromBlob from src/lib/metadataParser.ts.',
+    ],
+  },
+  {
     version: '1.2.8',
     date: '2026-12-15',
     title: 'Accordion Song Menu & Custom Song Tap Settings',

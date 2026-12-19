@@ -57,7 +57,12 @@ import {
   updateTrackRecord,
 } from './lib/idb';
 import { fetchBestTrackMetadata } from './lib/metadataLookup';
-import { parseAudioFileToTrack } from './lib/metadataParser';
+import { parseAudioFileToTrack, parseTagsFromBlob } from './lib/metadataParser';
+import {
+  blobToBase64,
+  canWriteTagsForTrack,
+  writeMetadataToAudioBlob,
+} from './lib/metadataWriter';
 import { base64ToFile, getNativeFolderScannerPlugin } from './lib/nativeFolderScanner';
 import {
   ArtistsDisplayMode,
@@ -218,6 +223,7 @@ export default function App() {
   const isImportingRef = useRef(false);
   const scanFolderHandleRef = useRef<DirectoryHandleLike | null>(null);
   const nativeFolderUriRef = useRef<string | null>(null);
+  const nativeFolderCanWriteRef = useRef<boolean>(false);
   const fallbackFolderFilesRef = useRef<File[] | null>(null);
   const pendingAndroidFolderPickRef = useRef(false);
   const cancelArtistFetchRef = useRef(false);
@@ -318,6 +324,7 @@ export default function App() {
             const savedNative = await nativePlugin.getSavedFolder();
             if (!cancelled && savedNative?.uri) {
               nativeFolderUriRef.current = savedNative.uri;
+              nativeFolderCanWriteRef.current = Boolean(savedNative.canWrite);
               if (savedNative.folderName && !loadedSettings.scanFolderName) {
                 loadedSettings.scanFolderName = savedNative.folderName;
               }
@@ -1510,11 +1517,17 @@ export default function App() {
 
         const presentKeys = new Set<string>();
         const presentZeroSizeNames = new Set<string>();
+        const listedUriByKey = new Map<string, string>();
+        const listedUriByZeroSizeName = new Map<string, string>();
         for (const f of listedFiles) {
           if (f.size > 0) {
-            presentKeys.add(`${f.name.toLowerCase()}::${f.size}`);
+            const k = `${f.name.toLowerCase()}::${f.size}`;
+            presentKeys.add(k);
+            listedUriByKey.set(k, f.uri);
           } else {
-            presentZeroSizeNames.add(f.name.toLowerCase());
+            const lower = f.name.toLowerCase();
+            presentZeroSizeNames.add(lower);
+            listedUriByZeroSizeName.set(lower, f.uri);
           }
         }
 
@@ -1530,15 +1543,18 @@ export default function App() {
           if (!belongsToFolder) continue;
 
           const key = `${t.fileName.toLowerCase()}::${t.fileSize}`;
+          const lower = t.fileName.toLowerCase();
+          const matchedUri = listedUriByKey.get(key) ?? listedUriByZeroSizeName.get(lower);
           const isStillPresent =
-            presentKeys.has(key) || presentZeroSizeNames.has(t.fileName.toLowerCase());
+            presentKeys.has(key) || presentZeroSizeNames.has(lower);
           if (!isStillPresent) {
             removedTracks.push(t);
-          } else if (!t.importSource || !t.sourceFolder) {
+          } else if (!t.importSource || !t.sourceFolder || (!t.sourceUri && matchedUri)) {
             legacyTracksToStamp.push({
               ...t,
               importSource: 'folder',
               sourceFolder: folderKey,
+              ...(matchedUri ? { sourceUri: matchedUri } : {}),
             });
           }
         }
@@ -1599,6 +1615,7 @@ export default function App() {
             ...parsedTrack,
             importSource: 'folder',
             sourceFolder: folderKey,
+            sourceUri: entry.uri,
           };
           await saveTrackWithAudio(track, blob);
           addedTracks.push(track);
@@ -1676,6 +1693,7 @@ export default function App() {
           const nextFolderName = picked.folderName || 'Music Folder';
           const allowLegacySync = !prevFolderName || prevFolderName === nextFolderName;
           nativeFolderUriRef.current = picked.uri;
+          nativeFolderCanWriteRef.current = Boolean(picked.canWrite);
           scanFolderHandleRef.current = null;
           fallbackFolderFilesRef.current = null;
           updateSettings((prev) => ({
@@ -1840,6 +1858,7 @@ export default function App() {
 
   const handleClearScanFolder = useCallback(() => {
     nativeFolderUriRef.current = null;
+    nativeFolderCanWriteRef.current = false;
     scanFolderHandleRef.current = null;
     fallbackFolderFilesRef.current = null;
     pendingAndroidFolderPickRef.current = false;
@@ -1945,17 +1964,120 @@ export default function App() {
     []
   );
 
+  const handleReadOriginalFileTags = useCallback(async (trackId: string) => {
+    const blob = await getTrackAudioBlob(trackId);
+    if (!blob) return null;
+    return parseTagsFromBlob(blob);
+  }, []);
+
   const handleSaveTrackMetadata = useCallback(
-    async (trackId: string, update: TrackMetadataUpdate) => {
+    async (
+      trackId: string,
+      update: TrackMetadataUpdate,
+      options?: { writeToFile?: boolean }
+    ) => {
       const existing = trackMap.get(trackId);
       if (!existing) return;
-      const updated: Track = {
+      let updated: Track = {
         ...existing,
         ...update,
       };
-      await updateTrackRecord(updated);
+
+      const shouldWriteFile = Boolean(options?.writeToFile) && canWriteTagsForTrack(existing);
+      if (!shouldWriteFile) {
+        await updateTrackRecord(updated);
+        setTracks((prev) => prev.map((t) => (t.id === trackId ? updated : t)));
+        showToast('Updated track metadata');
+        return;
+      }
+
+      const sourceBlob = await getTrackAudioBlob(trackId);
+      if (!sourceBlob) {
+        await updateTrackRecord(updated);
+        setTracks((prev) => prev.map((t) => (t.id === trackId ? updated : t)));
+        showToast('Updated metadata in app (audio file unavailable)');
+        return;
+      }
+
+      const { blob: taggedBlob, written, format } = await writeMetadataToAudioBlob(
+        sourceBlob,
+        existing,
+        update
+      );
+
+      if (!written) {
+        await updateTrackRecord(updated);
+        setTracks((prev) => prev.map((t) => (t.id === trackId ? updated : t)));
+        showToast(`Updated metadata in app (${format} tag writing not supported)`);
+        return;
+      }
+
+      updated = {
+        ...updated,
+        fileSize: taggedBlob.size,
+      };
+
+      await saveTrackWithAudio(updated, taggedBlob);
       setTracks((prev) => prev.map((t) => (t.id === trackId ? updated : t)));
-      showToast('Updated track metadata');
+      void refreshStorageStats(tracksRef.current.map((t) => (t.id === trackId ? updated : t)));
+
+      const nativePlugin = getNativeFolderScannerPlugin();
+      if (nativePlugin && updated.sourceUri) {
+        try {
+          const base64 = await blobToBase64(taggedBlob);
+          await nativePlugin.writeAudioFile({
+            uri: updated.sourceUri,
+            base64,
+          });
+          showToast(`Saved metadata & tags to ${updated.fileName}`);
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : '';
+          if (msg.includes('WRITE_PERMISSION_DENIED')) {
+            showToast('Saved in SongPoint. Re-link folder in Offline tab to write original file.');
+          } else {
+            showToast('Saved in SongPoint, but could not overwrite original file.');
+          }
+        }
+        return;
+      }
+
+      if (nativePlugin && !updated.sourceUri) {
+        showToast('Embedded tags in SongPoint copy. Run Scan Folder once to link original file.');
+        return;
+      }
+
+      showToast(`Embedded ${format} tags in SongPoint copy`);
+    },
+    [trackMap, showToast, refreshStorageStats]
+  );
+
+  const handleDownloadTaggedFile = useCallback(
+    async (trackId: string, update: TrackMetadataUpdate) => {
+      const existing = trackMap.get(trackId);
+      if (!existing) return;
+      const sourceBlob = await getTrackAudioBlob(trackId);
+      if (!sourceBlob) {
+        showToast('Audio file not available in vault');
+        return;
+      }
+      const { blob: taggedBlob, written, format } = await writeMetadataToAudioBlob(
+        sourceBlob,
+        existing,
+        update
+      );
+      const url = URL.createObjectURL(taggedBlob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = existing.fileName || `${update.title}.${existing.format.toLowerCase() || 'mp3'}`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+      showToast(
+        written
+          ? `Downloaded tagged ${format} file`
+          : `Downloaded file (${format} tags cannot be embedded yet)`
+      );
     },
     [trackMap, showToast]
   );
@@ -2874,7 +2996,17 @@ export default function App() {
       {/* Offline Track Tag & Artwork Editor */}
       <TrackEditorModal
         track={editingTrack}
+        uiTheme={settings.uiTheme}
+        canWriteNativeFile={
+          Boolean(
+            editingTrack?.sourceUri &&
+              getNativeFolderScannerPlugin() &&
+              nativeFolderCanWriteRef.current
+          )
+        }
+        onReadOriginalFileTags={handleReadOriginalFileTags}
         onSave={handleSaveTrackMetadata}
+        onDownloadTaggedFile={handleDownloadTaggedFile}
         onClose={() => setEditingTrack(null)}
       />
 

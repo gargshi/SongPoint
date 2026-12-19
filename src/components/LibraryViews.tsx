@@ -1551,6 +1551,8 @@ export const LibraryViews: React.FC<LibraryViewsProps> = ({
                           }
                           playlists={playlists}
                           onPlay={() => onPlayTrackList(filteredSongs, flatIndex >= 0 ? flatIndex : 0)}
+                          onTogglePlay={onTogglePlay}
+                          onRestart={() => onPlayTrackList(filteredSongs, flatIndex >= 0 ? flatIndex : 0)}
                           onPlayNext={() => onPlayNext(trk)}
                           onAddToQueue={() => onAddToQueue(trk)}
                           onToggleFavorite={() => onToggleFavorite(trk.id)}
@@ -1588,6 +1590,8 @@ export const LibraryViews: React.FC<LibraryViewsProps> = ({
                   }
                   playlists={playlists}
                   onPlay={() => onPlayTrackList(filteredSongs, idx)}
+                  onTogglePlay={onTogglePlay}
+                  onRestart={() => onPlayTrackList(filteredSongs, idx)}
                   onPlayNext={() => onPlayNext(trk)}
                   onAddToQueue={() => onAddToQueue(trk)}
                   onToggleFavorite={() => onToggleFavorite(trk.id)}
@@ -1620,6 +1624,8 @@ export const LibraryViews: React.FC<LibraryViewsProps> = ({
                   }
                   playlists={playlists}
                   onPlay={() => onPlayTrackList(filteredSongs, idx)}
+                  onTogglePlay={onTogglePlay}
+                  onRestart={() => onPlayTrackList(filteredSongs, idx)}
                   onPlayNext={() => onPlayNext(trk)}
                   onAddToQueue={() => onAddToQueue(trk)}
                   onToggleFavorite={() => onToggleFavorite(trk.id)}
@@ -1729,6 +1735,8 @@ export const LibraryViews: React.FC<LibraryViewsProps> = ({
                     }
                     playlists={playlists}
                     onPlay={() => onPlayTrackList(activeAlbum.tracks, idx)}
+                    onTogglePlay={onTogglePlay}
+                    onRestart={() => onPlayTrackList(activeAlbum.tracks, idx)}
                     onPlayNext={() => onPlayNext(trk)}
                     onAddToQueue={() => onAddToQueue(trk)}
                     onToggleFavorite={() => onToggleFavorite(trk.id)}
@@ -1955,6 +1963,8 @@ export const LibraryViews: React.FC<LibraryViewsProps> = ({
                         }
                         playlists={playlists}
                         onPlay={() => onPlayTrackList(activeArtist.tracks, idx)}
+                        onTogglePlay={onTogglePlay}
+                        onRestart={() => onPlayTrackList(activeArtist.tracks, idx)}
                         onPlayNext={() => onPlayNext(trk)}
                         onAddToQueue={() => onAddToQueue(trk)}
                         onToggleFavorite={() => onToggleFavorite(trk.id)}
@@ -2534,6 +2544,8 @@ export const LibraryViews: React.FC<LibraryViewsProps> = ({
                           }
                           playlists={playlists}
                           onPlay={() => onPlayTrackList(plTracks, idx)}
+                          onTogglePlay={onTogglePlay}
+                          onRestart={() => onPlayTrackList(plTracks, idx)}
                           onPlayNext={() => onPlayNext(trk)}
                           onAddToQueue={() => onAddToQueue(trk)}
                           onToggleFavorite={() => onToggleFavorite(trk.id)}
@@ -2626,6 +2638,8 @@ export const LibraryViews: React.FC<LibraryViewsProps> = ({
                     }
                     playlists={playlists}
                     onPlay={() => onPlayTrackList(smartMixTracks, idx)}
+                    onTogglePlay={onTogglePlay}
+                    onRestart={() => onPlayTrackList(smartMixTracks, idx)}
                     onPlayNext={() => onPlayNext(trk)}
                     onAddToQueue={() => onAddToQueue(trk)}
                     onToggleFavorite={() => onToggleFavorite(trk.id)}
