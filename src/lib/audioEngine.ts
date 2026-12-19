@@ -553,6 +553,11 @@ export class GrooveAudioEngine {
       useAccent: boolean;
       accentHex: string;
     }) => Promise<void>;
+    consumePendingWidgetAction?: () => Promise<{
+      action: string | null;
+      returnToHome: boolean;
+    }>;
+    moveAppToBackground?: () => Promise<void>;
     clearSession?: () => Promise<void>;
   } | null {
     const cap = (
@@ -585,6 +590,11 @@ export class GrooveAudioEngine {
                 useAccent: boolean;
                 accentHex: string;
               }) => Promise<void>;
+              consumePendingWidgetAction?: () => Promise<{
+                action: string | null;
+                returnToHome: boolean;
+              }>;
+              moveAppToBackground?: () => Promise<void>;
               clearSession?: () => Promise<void>;
             };
           };
@@ -604,6 +614,32 @@ export class GrooveAudioEngine {
     const nativePlugin = this.getNativeMediaPlugin();
     if (nativePlugin?.updateWidgetConfig) {
       void nativePlugin.updateWidgetConfig(config).catch(() => {});
+    }
+  }
+
+  async consumePendingWidgetAction(): Promise<{
+    action: string | null;
+    returnToHome: boolean;
+  }> {
+    const nativePlugin = this.getNativeMediaPlugin();
+    if (!nativePlugin?.consumePendingWidgetAction) {
+      return { action: null, returnToHome: false };
+    }
+    try {
+      const res = await nativePlugin.consumePendingWidgetAction();
+      return {
+        action: typeof res?.action === 'string' ? res.action : null,
+        returnToHome: Boolean(res?.returnToHome),
+      };
+    } catch {
+      return { action: null, returnToHome: false };
+    }
+  }
+
+  moveAppToBackground(): void {
+    const nativePlugin = this.getNativeMediaPlugin();
+    if (nativePlugin?.moveAppToBackground) {
+      void nativePlugin.moveAppToBackground().catch(() => {});
     }
   }
 

@@ -1240,6 +1240,46 @@ export default function App() {
     return () => window.removeEventListener('grooverMediaAction', onNativeMediaAction);
   }, [engine]);
 
+  // Execute pending Android Live Tile widget actions after cold-start hydration or warm re-entry
+  useEffect(() => {
+    if (!isHydrated) return;
+    let cancelled = false;
+
+    const runPending = async () => {
+      const pending = await engine.consumePendingWidgetAction();
+      if (cancelled || !pending.action) return;
+
+      if (pending.action === 'play') {
+        if (engine.element.paused) await mediaHandlersRef.current.handleTogglePlay();
+      } else if (pending.action === 'pause') {
+        if (!engine.element.paused) {
+          engine.pause();
+          setIsPlaying(false);
+        }
+      } else if (pending.action === 'toggle') {
+        await mediaHandlersRef.current.handleTogglePlay();
+      } else if (pending.action === 'next') {
+        mediaHandlersRef.current.handleNext();
+      } else if (pending.action === 'prev') {
+        mediaHandlersRef.current.handlePrev();
+      }
+
+      if (pending.returnToHome) {
+        window.setTimeout(() => {
+          if (!cancelled) engine.moveAppToBackground();
+        }, 450);
+      }
+    };
+
+    void runPending();
+    const onPendingEvent = () => void runPending();
+    window.addEventListener('grooverWidgetPending', onPendingEvent);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('grooverWidgetPending', onPendingEvent);
+    };
+  }, [isHydrated, engine]);
+
   // Sleep Timer Countdown
   useEffect(() => {
     if (sleepRemainingMin === null) return;

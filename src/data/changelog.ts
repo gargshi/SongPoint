@@ -14,6 +14,23 @@ export interface ReleaseHighlightEntry {
  */
 export const RELEASE_HIGHLIGHTS: ReleaseHighlightEntry[] = [
   {
+    version: '1.2.11',
+    date: '2026-12-19',
+    title: 'Fix Live Tile Controls When Paused or App Closed',
+    summary:
+      'Fixed Android Live Tile Previous, Play/Pause, and Next buttons so they execute your playback action instead of just opening SongPoint when music is paused or the app has been closed.',
+    userHighlights: [
+      'When paused in the background or after standby timeout, Live Tile buttons now control playback directly without opening SongPoint.',
+      'If SongPoint was swiped closed completely, tapping Play, Previous, or Next runs the requested action automatically and returns right back to your home screen.',
+      'Expanded control button touch areas and limited app-launch taps to the album art, title, and brand label so near-misses don’t accidentally open the app.',
+    ],
+    techHighlights: [
+      'Added MediaPlaybackService.dispatchActionDirect() to route widget actions straight to a live Capacitor Bridge even after the foreground service stops.',
+      'Persisted pending widget actions across cold starts with consumePendingWidgetAction / moveAppToBackground on LockscreenMediaPlugin, MainActivity onCreate/onNewIntent/onResume wiring, and zero-animation return via moveTaskToBack(true).',
+      'Removed root click launchPi when the widget is enabled and increased button hit targets to 40dp–44dp in widget_songpoint_split.xml.',
+    ],
+  },
+  {
     version: '1.2.10',
     date: '2026-12-19',
     title: 'Android Split Live Tile Home-Screen Widget',
