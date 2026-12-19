@@ -34,6 +34,10 @@ export const DEFAULT_SETTINGS: PersistedSettings = {
   fontFamily: 'system',
   uiScale: 1,
   lockscreenWidget: true,
+  homeWidgetEnabled: true,
+  homeWidgetShowArtwork: true,
+  homeWidgetShowControls: true,
+  homeWidgetUseAccent: true,
   songsDisplayMode: 'list',
   artistsDisplayMode: 'list',
   songItemMenuMode: 'accordion',
@@ -334,6 +338,22 @@ export async function loadSettings(): Promise<PersistedSettings> {
     typeof stored.preloadNextTrack === 'boolean'
       ? stored.preloadNextTrack
       : DEFAULT_SETTINGS.preloadNextTrack;
+  const homeWidgetEnabled =
+    typeof stored.homeWidgetEnabled === 'boolean'
+      ? stored.homeWidgetEnabled
+      : DEFAULT_SETTINGS.homeWidgetEnabled;
+  const homeWidgetShowArtwork =
+    typeof stored.homeWidgetShowArtwork === 'boolean'
+      ? stored.homeWidgetShowArtwork
+      : DEFAULT_SETTINGS.homeWidgetShowArtwork;
+  const homeWidgetShowControls =
+    typeof stored.homeWidgetShowControls === 'boolean'
+      ? stored.homeWidgetShowControls
+      : DEFAULT_SETTINGS.homeWidgetShowControls;
+  const homeWidgetUseAccent =
+    typeof stored.homeWidgetUseAccent === 'boolean'
+      ? stored.homeWidgetUseAccent
+      : DEFAULT_SETTINGS.homeWidgetUseAccent;
   const autoCheckUpdates =
     typeof stored.autoCheckUpdates === 'boolean'
       ? stored.autoCheckUpdates
@@ -358,6 +378,10 @@ export async function loadSettings(): Promise<PersistedSettings> {
     pauseStandbyTimeoutMinutes,
     backgroundPlaybackWakeLock,
     preloadNextTrack,
+    homeWidgetEnabled,
+    homeWidgetShowArtwork,
+    homeWidgetShowControls,
+    homeWidgetUseAccent,
     autoCheckUpdates,
     settingsVersion: 3,
     playbackRate:

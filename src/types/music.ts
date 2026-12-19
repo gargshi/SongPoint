@@ -134,6 +134,10 @@ export interface PersistedSettings {
   fontFamily: FontOption;
   uiScale: UiScaleOption;
   lockscreenWidget: boolean;
+  homeWidgetEnabled: boolean;
+  homeWidgetShowArtwork: boolean;
+  homeWidgetShowControls: boolean;
+  homeWidgetUseAccent: boolean;
   songsDisplayMode: SongsDisplayMode;
   artistsDisplayMode: ArtistsDisplayMode;
   songItemMenuMode: SongItemMenuMode;

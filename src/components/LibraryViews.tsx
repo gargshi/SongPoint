@@ -184,6 +184,14 @@ interface LibraryViewsProps {
   onSelectUiScale: (scale: UiScaleOption) => void;
   lockscreenWidget: boolean;
   onToggleLockscreenWidget: (enabled: boolean) => void;
+  homeWidgetEnabled: boolean;
+  onToggleHomeWidgetEnabled: (enabled: boolean) => void;
+  homeWidgetShowArtwork: boolean;
+  onToggleHomeWidgetShowArtwork: (enabled: boolean) => void;
+  homeWidgetShowControls: boolean;
+  onToggleHomeWidgetShowControls: (enabled: boolean) => void;
+  homeWidgetUseAccent: boolean;
+  onToggleHomeWidgetUseAccent: (enabled: boolean) => void;
   shuffleRepeatPlayed: boolean;
   onToggleShuffleRepeatPlayed: (enabled: boolean) => void;
   songsDisplayMode: SongsDisplayMode;
@@ -277,6 +285,14 @@ export const LibraryViews: React.FC<LibraryViewsProps> = ({
   onSelectUiScale,
   lockscreenWidget,
   onToggleLockscreenWidget,
+  homeWidgetEnabled,
+  onToggleHomeWidgetEnabled,
+  homeWidgetShowArtwork,
+  onToggleHomeWidgetShowArtwork,
+  homeWidgetShowControls,
+  onToggleHomeWidgetShowControls,
+  homeWidgetUseAccent,
+  onToggleHomeWidgetUseAccent,
   shuffleRepeatPlayed,
   onToggleShuffleRepeatPlayed,
   songsDisplayMode,
@@ -4099,6 +4115,176 @@ export const LibraryViews: React.FC<LibraryViewsProps> = ({
                     }`}
                   />
                 </button>
+              </div>
+
+              {/* Home Screen Split Live Tile Widget */}
+              <div className="pt-3 border-t border-zinc-200/80 dark:border-white/[0.06] space-y-3">
+                <div className="flex items-center justify-between gap-4">
+                  <div className="flex items-start gap-3 min-w-0">
+                    <LayoutGrid className="w-4 h-4 text-[var(--accent-primary)] mt-0.5 shrink-0" />
+                    <div className="min-w-0">
+                      <h3 className="text-sm font-medium text-zinc-900 dark:text-white">
+                        Home Screen Split Live Tile
+                      </h3>
+                      <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 leading-relaxed">
+                        Android home-screen split tile with album art and playback controls. Event-driven only—zero polling and negligible battery use.
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={homeWidgetEnabled}
+                    onClick={() => onToggleHomeWidgetEnabled(!homeWidgetEnabled)}
+                    className={`relative w-12 h-7 rounded-full transition-colors shrink-0 ${
+                      homeWidgetEnabled ? 'bg-[var(--accent-primary)]' : 'bg-zinc-300 dark:bg-white/15'
+                    }`}
+                    aria-label="Toggle home screen live tile widget"
+                  >
+                    <span
+                      className={`block w-5 h-5 rounded-full bg-white shadow transition-transform ${
+                        homeWidgetEnabled ? 'translate-x-6' : 'translate-x-1'
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                {/* Live split tile preview */}
+                <div
+                  className={`flex h-24 w-full max-w-sm overflow-hidden border ${
+                    isPivot
+                      ? 'rounded-none border-zinc-300 dark:border-white/20'
+                      : 'rounded-xl border-zinc-200 dark:border-white/10'
+                  }`}
+                >
+                  {homeWidgetEnabled && homeWidgetShowArtwork && (
+                    <div className="w-[40%] bg-zinc-900 flex items-center justify-center shrink-0 overflow-hidden">
+                      <div className="w-full h-full bg-zinc-800/90 flex items-center justify-center">
+                        <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-white/50">
+                          ART
+                        </span>
+                      </div>
+                    </div>
+                  )}
+                  <div
+                    className={`flex-1 min-w-0 p-3 flex flex-col justify-between ${
+                      !homeWidgetEnabled || !homeWidgetUseAccent
+                        ? 'bg-[#090A0D] text-white'
+                        : 'bg-[var(--accent-primary)] text-[var(--accent-contrast)]'
+                    }`}
+                  >
+                    <span className="text-[9px] font-bold uppercase tracking-[0.14em] opacity-75 truncate">
+                      SongPoint
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold leading-tight truncate">
+                        {homeWidgetEnabled ? 'Now Playing Track' : 'Live Tile Paused'}
+                      </p>
+                      <p className="text-[10px] opacity-80 truncate">
+                        {homeWidgetEnabled ? 'Artist Name' : 'Re-enable in Settings'}
+                      </p>
+                    </div>
+                    {homeWidgetEnabled && homeWidgetShowControls && (
+                      <div className="flex items-center gap-3 text-[10px] font-bold opacity-90 select-none">
+                        <span>⏮</span>
+                        <span>{isPlaying ? '⏸' : '▶'}</span>
+                        <span>⏭</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Sub-options */}
+                <div
+                  className={`space-y-2.5 pl-7 ${
+                    homeWidgetEnabled ? '' : 'opacity-50 pointer-events-none'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-xs font-medium text-zinc-900 dark:text-zinc-100">
+                        Show Album Art
+                      </p>
+                      <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                        Display cover art on the left side of the split tile
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={homeWidgetShowArtwork}
+                      onClick={() => onToggleHomeWidgetShowArtwork(!homeWidgetShowArtwork)}
+                      className={`relative w-10 h-6 rounded-full transition-colors shrink-0 ${
+                        homeWidgetShowArtwork ? 'bg-[var(--accent-primary)]' : 'bg-zinc-300 dark:bg-white/15'
+                      }`}
+                      aria-label="Toggle widget album art"
+                    >
+                      <span
+                        className={`block w-4 h-4 rounded-full bg-white shadow transition-transform ${
+                          homeWidgetShowArtwork ? 'translate-x-5' : 'translate-x-1'
+                        }`}
+                      />
+                    </button>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-xs font-medium text-zinc-900 dark:text-zinc-100">
+                        Show Playback Controls
+                      </p>
+                      <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                        Previous, Play/Pause, and Next buttons on the tile
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={homeWidgetShowControls}
+                      onClick={() => onToggleHomeWidgetShowControls(!homeWidgetShowControls)}
+                      className={`relative w-10 h-6 rounded-full transition-colors shrink-0 ${
+                        homeWidgetShowControls ? 'bg-[var(--accent-primary)]' : 'bg-zinc-300 dark:bg-white/15'
+                      }`}
+                      aria-label="Toggle widget playback controls"
+                    >
+                      <span
+                        className={`block w-4 h-4 rounded-full bg-white shadow transition-transform ${
+                          homeWidgetShowControls ? 'translate-x-5' : 'translate-x-1'
+                        }`}
+                      />
+                    </button>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-xs font-medium text-zinc-900 dark:text-zinc-100">
+                        Use Theme Accent Color
+                      </p>
+                      <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                        Tint the info panel with your accent color (off uses OLED black)
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={homeWidgetUseAccent}
+                      onClick={() => onToggleHomeWidgetUseAccent(!homeWidgetUseAccent)}
+                      className={`relative w-10 h-6 rounded-full transition-colors shrink-0 ${
+                        homeWidgetUseAccent ? 'bg-[var(--accent-primary)]' : 'bg-zinc-300 dark:bg-white/15'
+                      }`}
+                      aria-label="Toggle widget accent color"
+                    >
+                      <span
+                        className={`block w-4 h-4 rounded-full bg-white shadow transition-transform ${
+                          homeWidgetUseAccent ? 'translate-x-5' : 'translate-x-1'
+                        }`}
+                      />
+                    </button>
+                  </div>
+                </div>
+
+                <p className="pl-7 text-[11px] text-zinc-500 dark:text-zinc-400">
+                  Android APK: Long-press home screen → Widgets → SongPoint Live Tile.
+                </p>
               </div>
 
               {/* Keep Playback Awake While Locked */}

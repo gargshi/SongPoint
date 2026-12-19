@@ -14,6 +14,23 @@ export interface ReleaseHighlightEntry {
  */
 export const RELEASE_HIGHLIGHTS: ReleaseHighlightEntry[] = [
   {
+    version: '1.2.10',
+    date: '2026-12-19',
+    title: 'Android Split Live Tile Home-Screen Widget',
+    summary:
+      'Added a zero-polling, event-driven Metro Split Live Tile home-screen widget for the Android APK with album art on one side, track info and playback controls on the other, plus full customization settings in SongPoint.',
+    userHighlights: [
+      'Add the SongPoint Live Tile widget on Android by long-pressing your home screen → Widgets → SongPoint Live Tile.',
+      'Uses negligible power: updates strictly on track or play/pause changes with zero background polling, timers, or progress bar ticks.',
+      'New Settings under Battery & Lockscreen let you enable/disable the Live Tile, toggle album art, toggle Prev/Play-Pause/Next controls, and switch between your theme accent color or OLED black.',
+    ],
+    techHighlights: [
+      'Added native Android AppWidgetProvider (SongPointWidgetProvider.java), sharp Metro split layout (widget_songpoint_split.xml), songpoint_widget_info.xml (updatePeriodMillis="0"), and vector icons in build-android-apk.yml.',
+      'Wired change-only widget updates and cached 256px artwork into MediaPlaybackService and added updateWidgetConfig on LockscreenMediaPlugin backed by SharedPreferences.',
+      'Added homeWidgetEnabled, homeWidgetShowArtwork, homeWidgetShowControls, and homeWidgetUseAccent in PersistedSettings (IndexedDB) and synced live from App.tsx to native Android.',
+    ],
+  },
+  {
     version: '1.2.9',
     date: '2026-12-18',
     title: 'Write Tags to Music Files, Revert Editor & Accordion Playback Fix',

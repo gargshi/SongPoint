@@ -546,6 +546,13 @@ export class GrooveAudioEngine {
       durationMs: number;
       positionMs: number;
     }) => Promise<void>;
+    updateWidgetConfig?: (opts: {
+      enabled: boolean;
+      showArtwork: boolean;
+      showControls: boolean;
+      useAccent: boolean;
+      accentHex: string;
+    }) => Promise<void>;
     clearSession?: () => Promise<void>;
   } | null {
     const cap = (
@@ -571,6 +578,13 @@ export class GrooveAudioEngine {
                 durationMs: number;
                 positionMs: number;
               }) => Promise<void>;
+              updateWidgetConfig?: (opts: {
+                enabled: boolean;
+                showArtwork: boolean;
+                showControls: boolean;
+                useAccent: boolean;
+                accentHex: string;
+              }) => Promise<void>;
               clearSession?: () => Promise<void>;
             };
           };
@@ -578,6 +592,19 @@ export class GrooveAudioEngine {
       }
     ).Capacitor;
     return cap?.Plugins?.LockscreenMedia ?? null;
+  }
+
+  syncWidgetConfig(config: {
+    enabled: boolean;
+    showArtwork: boolean;
+    showControls: boolean;
+    useAccent: boolean;
+    accentHex: string;
+  }): void {
+    const nativePlugin = this.getNativeMediaPlugin();
+    if (nativePlugin?.updateWidgetConfig) {
+      void nativePlugin.updateWidgetConfig(config).catch(() => {});
+    }
   }
 
   private bindMediaActionHandlersOnce(): void {

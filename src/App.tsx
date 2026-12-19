@@ -33,6 +33,7 @@ import {
   applyColorMode,
   applyReduceVisualEffects,
   applyUiScale,
+  BUTTON_COLOR_PRESETS,
 } from './lib/fonts';
 import { buildArtistSummaries } from './lib/formatters';
 import {
@@ -413,6 +414,25 @@ export default function App() {
   useEffect(() => {
     applyButtonColorScheme(settings.buttonColorScheme, settings.colorMode);
   }, [settings.buttonColorScheme, settings.colorMode]);
+
+  useEffect(() => {
+    const accentHex =
+      BUTTON_COLOR_PRESETS.find((p) => p.id === settings.buttonColorScheme)?.primary ?? '#2E8BFF';
+    engine.syncWidgetConfig({
+      enabled: settings.homeWidgetEnabled,
+      showArtwork: settings.homeWidgetShowArtwork,
+      showControls: settings.homeWidgetShowControls,
+      useAccent: settings.homeWidgetUseAccent,
+      accentHex,
+    });
+  }, [
+    engine,
+    settings.homeWidgetEnabled,
+    settings.homeWidgetShowArtwork,
+    settings.homeWidgetShowControls,
+    settings.homeWidgetUseAccent,
+    settings.buttonColorScheme,
+  ]);
 
   useEffect(() => {
     if (
@@ -2671,6 +2691,22 @@ export default function App() {
               onToggleLockscreenWidget={(enabled: boolean) =>
                 updateSettings((prev) => ({ ...prev, lockscreenWidget: enabled }))
               }
+              homeWidgetEnabled={settings.homeWidgetEnabled}
+              onToggleHomeWidgetEnabled={(enabled: boolean) =>
+                updateSettings((prev) => ({ ...prev, homeWidgetEnabled: enabled }))
+              }
+              homeWidgetShowArtwork={settings.homeWidgetShowArtwork}
+              onToggleHomeWidgetShowArtwork={(enabled: boolean) =>
+                updateSettings((prev) => ({ ...prev, homeWidgetShowArtwork: enabled }))
+              }
+              homeWidgetShowControls={settings.homeWidgetShowControls}
+              onToggleHomeWidgetShowControls={(enabled: boolean) =>
+                updateSettings((prev) => ({ ...prev, homeWidgetShowControls: enabled }))
+              }
+              homeWidgetUseAccent={settings.homeWidgetUseAccent}
+              onToggleHomeWidgetUseAccent={(enabled: boolean) =>
+                updateSettings((prev) => ({ ...prev, homeWidgetUseAccent: enabled }))
+              }
               shuffleRepeatPlayed={settings.shuffleRepeatPlayed}
               onToggleShuffleRepeatPlayed={(enabled: boolean) =>
                 updateSettings((prev) => ({ ...prev, shuffleRepeatPlayed: enabled }))
@@ -2896,6 +2932,10 @@ export default function App() {
         fontFamily={settings.fontFamily}
         uiScale={settings.uiScale}
         lockscreenWidget={settings.lockscreenWidget}
+        homeWidgetEnabled={settings.homeWidgetEnabled}
+        homeWidgetShowArtwork={settings.homeWidgetShowArtwork}
+        homeWidgetShowControls={settings.homeWidgetShowControls}
+        homeWidgetUseAccent={settings.homeWidgetUseAccent}
         shuffleRepeatPlayed={settings.shuffleRepeatPlayed}
         songsDisplayMode={settings.songsDisplayMode}
         artistsDisplayMode={settings.artistsDisplayMode}
@@ -2920,6 +2960,18 @@ export default function App() {
         }
         onToggleLockscreenWidget={(enabled: boolean) =>
           updateSettings((prev) => ({ ...prev, lockscreenWidget: enabled }))
+        }
+        onToggleHomeWidgetEnabled={(enabled: boolean) =>
+          updateSettings((prev) => ({ ...prev, homeWidgetEnabled: enabled }))
+        }
+        onToggleHomeWidgetShowArtwork={(enabled: boolean) =>
+          updateSettings((prev) => ({ ...prev, homeWidgetShowArtwork: enabled }))
+        }
+        onToggleHomeWidgetShowControls={(enabled: boolean) =>
+          updateSettings((prev) => ({ ...prev, homeWidgetShowControls: enabled }))
+        }
+        onToggleHomeWidgetUseAccent={(enabled: boolean) =>
+          updateSettings((prev) => ({ ...prev, homeWidgetUseAccent: enabled }))
         }
         onToggleShuffleRepeatPlayed={(enabled: boolean) =>
           updateSettings((prev) => ({ ...prev, shuffleRepeatPlayed: enabled }))

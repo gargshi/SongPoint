@@ -61,6 +61,10 @@ interface SettingsModalProps {
   fontFamily: FontOption;
   uiScale: UiScaleOption;
   lockscreenWidget: boolean;
+  homeWidgetEnabled: boolean;
+  homeWidgetShowArtwork: boolean;
+  homeWidgetShowControls: boolean;
+  homeWidgetUseAccent: boolean;
   shuffleRepeatPlayed: boolean;
   songsDisplayMode: SongsDisplayMode;
   artistsDisplayMode: ArtistsDisplayMode;
@@ -80,6 +84,10 @@ interface SettingsModalProps {
   onSelectFont: (font: FontOption) => void;
   onSelectUiScale: (scale: UiScaleOption) => void;
   onToggleLockscreenWidget: (enabled: boolean) => void;
+  onToggleHomeWidgetEnabled: (enabled: boolean) => void;
+  onToggleHomeWidgetShowArtwork: (enabled: boolean) => void;
+  onToggleHomeWidgetShowControls: (enabled: boolean) => void;
+  onToggleHomeWidgetUseAccent: (enabled: boolean) => void;
   onToggleShuffleRepeatPlayed: (enabled: boolean) => void;
   onSelectSongsDisplayMode: (mode: SongsDisplayMode) => void;
   onSelectArtistsDisplayMode: (mode: ArtistsDisplayMode) => void;
@@ -118,6 +126,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   fontFamily,
   uiScale,
   lockscreenWidget,
+  homeWidgetEnabled,
+  homeWidgetShowArtwork,
+  homeWidgetShowControls,
+  homeWidgetUseAccent,
   shuffleRepeatPlayed,
   songsDisplayMode,
   artistsDisplayMode,
@@ -137,6 +149,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onSelectFont,
   onSelectUiScale,
   onToggleLockscreenWidget,
+  onToggleHomeWidgetEnabled,
+  onToggleHomeWidgetShowArtwork,
+  onToggleHomeWidgetShowControls,
+  onToggleHomeWidgetUseAccent,
   onToggleShuffleRepeatPlayed,
   onSelectSongsDisplayMode,
   onSelectArtistsDisplayMode,
@@ -993,6 +1009,112 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 }`}
               />
             </button>
+          </div>
+
+          {/* Home Screen Split Live Tile Widget */}
+          <div
+            className={`p-3.5 border space-y-3 ${
+              uiTheme === 'pivot'
+                ? 'rounded-none bg-zinc-100 dark:bg-black border-zinc-200 dark:border-white/15'
+                : 'rounded-xl bg-zinc-100 dark:bg-[#0D0F14] border-zinc-200 dark:border-white/[0.07]'
+            }`}
+          >
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-start gap-2.5 min-w-0">
+                <LayoutGrid className="w-4 h-4 text-[var(--accent-primary)] mt-0.5 shrink-0" />
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-zinc-900 dark:text-white">
+                    Home Screen Split Live Tile
+                  </p>
+                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5 leading-relaxed">
+                    Zero-polling Android home-screen widget with art and playback controls
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={homeWidgetEnabled}
+                onClick={() => onToggleHomeWidgetEnabled(!homeWidgetEnabled)}
+                className={`relative w-12 h-7 rounded-full transition-colors shrink-0 ${
+                  homeWidgetEnabled ? 'bg-[var(--accent-primary)]' : 'bg-zinc-300 dark:bg-white/15'
+                }`}
+                aria-label="Toggle home screen live tile widget"
+              >
+                <span
+                  className={`block w-5 h-5 rounded-full bg-white shadow transition-transform ${
+                    homeWidgetEnabled ? 'translate-x-6' : 'translate-x-1'
+                  }`}
+                />
+              </button>
+            </div>
+
+            <div
+              className={`space-y-2.5 pt-2.5 border-t border-zinc-200/80 dark:border-white/[0.06] ${
+                homeWidgetEnabled ? '' : 'opacity-50 pointer-events-none'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-xs font-medium text-zinc-900 dark:text-zinc-100">Show Album Art</p>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={homeWidgetShowArtwork}
+                  onClick={() => onToggleHomeWidgetShowArtwork(!homeWidgetShowArtwork)}
+                  className={`relative w-10 h-6 rounded-full transition-colors shrink-0 ${
+                    homeWidgetShowArtwork ? 'bg-[var(--accent-primary)]' : 'bg-zinc-300 dark:bg-white/15'
+                  }`}
+                  aria-label="Toggle widget album art"
+                >
+                  <span
+                    className={`block w-4 h-4 rounded-full bg-white shadow transition-transform ${
+                      homeWidgetShowArtwork ? 'translate-x-5' : 'translate-x-1'
+                    }`}
+                  />
+                </button>
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-xs font-medium text-zinc-900 dark:text-zinc-100">Show Playback Controls</p>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={homeWidgetShowControls}
+                  onClick={() => onToggleHomeWidgetShowControls(!homeWidgetShowControls)}
+                  className={`relative w-10 h-6 rounded-full transition-colors shrink-0 ${
+                    homeWidgetShowControls ? 'bg-[var(--accent-primary)]' : 'bg-zinc-300 dark:bg-white/15'
+                  }`}
+                  aria-label="Toggle widget playback controls"
+                >
+                  <span
+                    className={`block w-4 h-4 rounded-full bg-white shadow transition-transform ${
+                      homeWidgetShowControls ? 'translate-x-5' : 'translate-x-1'
+                    }`}
+                  />
+                </button>
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-xs font-medium text-zinc-900 dark:text-zinc-100">Use Theme Accent Color</p>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={homeWidgetUseAccent}
+                  onClick={() => onToggleHomeWidgetUseAccent(!homeWidgetUseAccent)}
+                  className={`relative w-10 h-6 rounded-full transition-colors shrink-0 ${
+                    homeWidgetUseAccent ? 'bg-[var(--accent-primary)]' : 'bg-zinc-300 dark:bg-white/15'
+                  }`}
+                  aria-label="Toggle widget accent color"
+                >
+                  <span
+                    className={`block w-4 h-4 rounded-full bg-white shadow transition-transform ${
+                      homeWidgetUseAccent ? 'translate-x-5' : 'translate-x-1'
+                    }`}
+                  />
+                </button>
+              </div>
+            </div>
+            <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+              Android APK: Long-press home screen → Widgets → SongPoint Live Tile.
+            </p>
           </div>
 
           <div className="p-3.5 rounded-xl bg-zinc-100 dark:bg-[#0D0F14] border border-zinc-200 dark:border-white/[0.07] space-y-3">
